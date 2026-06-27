@@ -1,7 +1,7 @@
 { lib, haumea }:
 
 {
-  build = import ./src/build.nix { inherit lib; haumea = haumea.lib; };
+  build = import ./src/build.nix { inherit lib haumea; };
   toAttrset = import ./src/toAttrset.nix { };
   traverse = import ./src/traverse.nix { };
   map = import ./src/map.nix { };
