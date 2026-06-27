@@ -1,30 +1,12 @@
 {
-  inputs = {
-    nixpkgs.url = "github:nix-community/nixpkgs.lib";
-    haumea = {
-      url = "github:nix-community/haumea";
-      inputs.nixpkgs.follows = "nixpkgs";
+  inputs.haumea.url = "github:nix-community/haumea";
+
+  outputs = { self, haumea, ... }: {
+    lib = import ./default.nix { inherit haumea; };
+
+    checks = haumea.lib.loadEvalTests {
+      src = ./tests;
+      inputs = { inherit (self) lib; };
     };
   };
-
-  outputs =
-    {
-      self,
-      nixpkgs,
-      haumea,
-      ...
-    }:
-    {
-      lib = import ./default.nix {
-        inherit haumea;
-        inherit (nixpkgs) lib;
-      };
-
-      checks = haumea.lib.loadEvalTests {
-        src = ./tests;
-        inputs = {
-          inherit (self) lib;
-        };
-      };
-    };
 }
