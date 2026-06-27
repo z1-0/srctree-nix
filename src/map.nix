@@ -1,7 +1,11 @@
 { ... }:
 
+let
+  traverse = import ./traverse.nix { };
+in
+
 f:
-  (import ./traverse.nix { }) {
-    onLeaf = f;
-    onBranch = node: children: (f node) // { inherit children; };
-  }
+traverse {
+  onLeaf = f;
+  onBranch = node: children: (f node) // { inherit children; };
+}
