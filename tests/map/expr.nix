@@ -6,7 +6,7 @@ let
     then node // { content = node.content + 1; }
     else node;
 
-  tree = lib.build { src = ./__fixture; };
+  tree = lib.build { src = ../__fixtures__/common; };
   mapped = lib.map addOne tree;
 in
 lib.toAttrset mapped
