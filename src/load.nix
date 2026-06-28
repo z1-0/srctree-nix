@@ -45,8 +45,8 @@ let
       type = "dir";
       inherit children;
     };
-
 in
+
 haumea.lib.load {
   inherit src inputs;
   loader = treeLoader;

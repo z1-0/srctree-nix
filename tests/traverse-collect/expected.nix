@@ -1,1 +1,4 @@
-[ "a.nix" "b.nix" ]
+[
+  "a.nix"
+  "b.nix"
+]

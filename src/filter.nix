@@ -1,16 +1,17 @@
 { ... }:
 
+let
+  traverse = import ./traverse.nix { };
+in
+
 p:
-  let
-    go = node:
-      if node.type == "file" then
-        if p node then node else null
-      else
-        let
-          filtered = builtins.map go node.children;
-        in
-          if p node then
-            node // { children = builtins.filter (c: c != null) filtered; }
-          else null;
-  in
-    go
+traverse (
+  node:
+  if node.type == "file" then
+    if p node then node else null
+  else
+    let
+      kept = builtins.filter (c: c != null) node.children;
+    in
+    if p node then (node // { children = kept; }) else null
+)
