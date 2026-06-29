@@ -4,6 +4,7 @@
   src,
   loader ? haumea.lib.loaders.default,
   inputs ? { },
+  transformer ? [ ],
 }:
 
 let
@@ -50,5 +51,5 @@ in
 haumea.lib.load {
   inherit src inputs;
   loader = treeLoader;
-  transformer = [ treeTransformer ];
+  transformer = transformer ++ [ treeTransformer ];
 }

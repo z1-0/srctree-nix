@@ -6,7 +6,10 @@
 
     checks = haumea.lib.loadEvalTests {
       src = ./tests;
-      inputs = { inherit (self) lib; };
+      inputs = {
+        inherit (self) lib;
+        haumeaLib = haumea.lib;
+      };
     };
   };
 }
