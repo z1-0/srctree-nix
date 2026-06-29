@@ -14,7 +14,6 @@ let
     elemAt
     head
     length
-    mapAttrs
     match
     ;
 
@@ -38,7 +37,7 @@ let
     let
       dirPath = if cursor == [ ] then src else src + "/${concatStringsSep "/" cursor}";
       dirName = if cursor == [ ] then baseNameOf src else lastOf cursor;
-      children = attrValues (mapAttrs (_: child: child) value);
+      children = attrValues value;
     in
     {
       name = dirName;
