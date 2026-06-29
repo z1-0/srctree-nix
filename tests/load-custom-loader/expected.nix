@@ -1,4 +1,4 @@
 {
-  a = "a.nix";
-  b = "b.nix";
+  a = { wrapped = 42; };
+  b = { wrapped = 42; };
 }

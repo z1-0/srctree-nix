@@ -1,5 +1,5 @@
-{ lib, haumeaLib }:
+{ lib }:
 lib.toAttrs (lib.load {
   src = ../__fixtures__/common;
-  loader = haumeaLib.loaders.verbatim;
+  loader = inputs: path: { wrapped = 42; };
 })
