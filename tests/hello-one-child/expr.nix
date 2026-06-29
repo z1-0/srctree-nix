@@ -1,3 +1,3 @@
 { lib }:
 let tree = lib.load { src = ../__fixture; }; in
-builtins.length tree.children == 1
+builtins.length tree.children

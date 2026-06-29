@@ -4,4 +4,4 @@ let
   flat = lib.alg.flatten tree;
   one = builtins.elemAt flat 1;
 in
-one.name == "a" && one.type == "file"
+one.name

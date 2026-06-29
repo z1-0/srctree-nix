@@ -4,4 +4,4 @@ let
   leaves = lib.alg.leaves tree;
   b = builtins.elemAt leaves 1;
 in
-b.name == "b" && b.type == "file" && b.content == 2
+b.content

@@ -1,2 +1,2 @@
 { lib }:
-(lib.load { src = ../__fixtures__/deep; }).type == "dir"
+(lib.load { src = ../__fixtures__/deep; }).type
