@@ -4,6 +4,6 @@ let
   addPrefix = node:
     if node.type == "file" then node // { content = "mapped-${node.content}"; }
     else node;
-  mapped = lib.map addPrefix tree;
+  mapped = lib.alg.map addPrefix tree;
 in
-lib.toAttrset mapped
+lib.toAttrs mapped

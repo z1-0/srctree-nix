@@ -2,4 +2,4 @@
 let
   tree = lib.load { src = ../__fixtures__/common; };
 in
-lib.toAttrset (lib.traverse (node: node) tree)
+lib.toAttrs (lib.alg.traverse (node: node) tree)

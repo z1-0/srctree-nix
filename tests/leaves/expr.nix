@@ -2,7 +2,7 @@
 
 let
   tree = lib.load { src = ../__fixtures__/common; };
-  leaves = lib.leaves tree;
+  leaves = lib.alg.leaves tree;
   a = builtins.elemAt leaves 0;
   b = builtins.elemAt leaves 1;
 in

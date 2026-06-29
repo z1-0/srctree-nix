@@ -1,7 +1,7 @@
 { lib }:
 let
   tree = lib.load { src = ../__fixtures__/common; };
-  renamed = lib.traverse (node: node // { name = node.name + "_x"; }) tree;
+  renamed = lib.alg.traverse (node: node // { name = node.name + "_x"; }) tree;
   a = builtins.head renamed.children;
   b = builtins.head (builtins.tail renamed.children);
 in

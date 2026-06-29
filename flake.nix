@@ -2,7 +2,10 @@
   inputs.haumea.url = "github:nix-community/haumea";
 
   outputs = { self, haumea, ... }: {
-    lib = import ./default.nix { inherit haumea; };
+    lib = haumea.lib.load {
+      src = ./src;
+      inputs = { inherit haumea; };
+    };
 
     checks = haumea.lib.loadEvalTests {
       src = ./tests;

@@ -2,6 +2,6 @@
 let
   tree = lib.load { src = ../__fixtures__/common; };
   identity = node: node;
-  mapped = lib.map identity tree;
+  mapped = lib.alg.map identity tree;
 in
-lib.toAttrset tree == lib.toAttrset mapped
+lib.toAttrs tree == lib.toAttrs mapped

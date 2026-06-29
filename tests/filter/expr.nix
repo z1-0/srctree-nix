@@ -1,6 +1,6 @@
 { lib }:
 let
   tree = lib.load { src = ../__fixtures__/common; };
-  filtered = lib.filter (n: n.type != "file" || n.content > 1) tree;
+  filtered = lib.alg.filter (n: n.type != "file" || n.content > 1) tree;
 in
-lib.toAttrset filtered
+lib.toAttrs filtered

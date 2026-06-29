@@ -2,4 +2,4 @@
 let
   tree = lib.load { src = ./__fixture; };
 in
-lib.fold (acc: n: if n.type == "file" then acc + n.content else acc) 0 tree
+lib.alg.fold (acc: n: if n.type == "file" then acc + n.content else acc) 0 tree
