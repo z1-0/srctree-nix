@@ -9,4 +9,5 @@ let
 in
 
 node:
-if node.type == "file" then go node else builtins.foldl' (acc: c: acc // go c) { } node.children
+if node == null then throw "toAttrs: expected Node, got null"
+else if node.type == "file" then go node else builtins.foldl' (acc: c: acc // go c) { } node.children
