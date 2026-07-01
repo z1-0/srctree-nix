@@ -1,53 +1,23 @@
-{ haumea, ... }:
+{ haumea, super, ... }:
 
 {
   src,
   loader ? haumea.lib.loaders.default,
   inputs ? { },
+  transformer ? [ ],
 }:
 
 let
-  inherit (builtins)
-    attrValues
-    concatStringsSep
-    elemAt
-    head
-    length
-    match
-    ;
+  redTree = haumea.lib.load {
+    inherit
+      src
+      inputs
+      loader
+      transformer
+      ;
+  };
 
-  lastOf = xs: elemAt xs (length xs - 1);
-
-  treeLoader =
-    loaderInputs: path:
-    let
-      name = head (match ".*/([^/]+)\\.nix$" (toString path));
-      actualValue = loader loaderInputs path;
-    in
-    {
-      inherit name;
-      path = toString path;
-      type = "file";
-      content = actualValue;
-    };
-
-  treeTransformer =
-    cursor: value:
-    let
-      dirPath = if cursor == [ ] then src else src + "/${concatStringsSep "/" cursor}";
-      dirName = if cursor == [ ] then baseNameOf src else lastOf cursor;
-      children = attrValues value;
-    in
-    {
-      name = dirName;
-      path = dirPath;
-      type = "dir";
-      inherit children;
-    };
+  greenTree = super.toTree { inherit src redTree; };
 in
 
-haumea.lib.load {
-  inherit src inputs;
-  loader = treeLoader;
-  transformer = [ treeTransformer ];
-}
+greenTree // { red = redTree; }
