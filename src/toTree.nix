@@ -15,36 +15,13 @@ let
     substring
     ;
 
-  hasPrefix = pref: str: substring 0 (stringLength pref) str == pref;
-
   hasSuffix =
-    suf: str:
+    suffix: content:
     let
-      sLen = stringLength suf;
-      strLen = stringLength str;
+      lenSuffix = stringLength suffix;
+      lenContent = stringLength content;
     in
-    strLen >= sLen && substring (strLen - sLen) sLen str == suf;
-
-  parseName =
-    path: type:
-    let
-      stripped =
-        if hasPrefix "_" path then
-          if hasPrefix "__" path then
-            substring 2 (stringLength path - 2) path
-          else
-            substring 1 (stringLength path - 1) path
-        else
-          path;
-    in
-    if stripped == "" || stripped == "." then
-      null
-    else if type == "directory" then
-      stripped
-    else if hasSuffix ".nix" stripped then
-      substring 0 (stringLength stripped - 4) stripped
-    else
-      stripped;
+    lenContent >= lenSuffix && substring (lenContent - lenSuffix) lenContent content == suffix;
 
   go =
     dir: redSubtree:
@@ -56,28 +33,25 @@ let
       let
         type = entries.${name};
         path = dir + "/${name}";
-        nodeName = parseName name type;
+        nodeName = if hasSuffix ".nix" name then substring 0 (stringLength name - 4) name else name;
       in
-      if nodeName == null then
-        acc
-      else if type == "directory" && hasSuffix ".nix" name then
-        builtins.abort "Directory with .nix extension: ${name}"
-      else if type != "directory" && !hasSuffix ".nix" name then
-        acc
-      else if type == "directory" then
-        let
-          children = go path (redSubtree.${nodeName} or { });
-        in
-        acc
-        // {
-          ${nodeName} = {
-            name = nodeName;
-            path = toString path;
-            type = "dir";
-            children = attrValues children;
-          };
-        }
-      else
+      if type == "directory" then
+        if hasSuffix ".nix" name then
+          abort "Directory with .nix extension: ${name}"
+        else
+          let
+            children = go path (redSubtree.${nodeName} or { });
+          in
+          acc
+          // {
+            ${nodeName} = {
+              name = nodeName;
+              path = toString path;
+              type = "dir";
+              children = attrValues children;
+            };
+          }
+      else if hasSuffix ".nix" name then
         acc
         // {
           ${nodeName} = {
@@ -87,6 +61,8 @@ let
             content = redSubtree.${nodeName} or null;
           };
         }
+      else
+        acc
     ) { } (attrNames entries);
 
   greenChildren = go src redTree;
