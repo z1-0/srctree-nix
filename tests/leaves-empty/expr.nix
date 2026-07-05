@@ -1,2 +1,2 @@
 { lib }:
-lib.alg.leaves (lib.load { src = ../__fixtures__/empty; }).tree
+lib.alg.leaves (lib.load { src = ../__fixtures/empty; }).tree

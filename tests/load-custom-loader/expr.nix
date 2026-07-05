@@ -1,5 +1,5 @@
 { lib }:
 lib.toAttrs (lib.load {
-  src = ../__fixtures__/common;
+  src = ../__fixtures/common;
   loader = inputs: path: { wrapped = 42; };
 }).tree

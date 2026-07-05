@@ -1,5 +1,5 @@
 { lib }:
 let
-  tree = (lib.load { src = ../__fixtures__/deep; }).tree;
+  tree = (lib.load { src = ../__fixtures/deep; }).tree;
 in
 lib.toAttrs tree

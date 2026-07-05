@@ -1,6 +1,6 @@
 { lib }:
 let
-  tree = (lib.load { src = ../__fixtures__/common; }).tree;
+  tree = (lib.load { src = ../__fixtures/common; }).tree;
   flat = lib.alg.flatten tree;
 in
 builtins.length flat

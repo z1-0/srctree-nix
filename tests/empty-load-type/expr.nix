@@ -1,2 +1,2 @@
 { lib }:
-(lib.load { src = ../__fixtures__/empty; }).tree.type
+(lib.load { src = ../__fixtures/empty; }).tree.type
