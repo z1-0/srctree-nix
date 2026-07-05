@@ -10,18 +10,14 @@ let
     attrNames
     attrValues
     foldl'
+    head
+    match
     readDir
-    stringLength
-    substring
     ;
 
-  hasSuffix =
-    suffix: content:
-    let
-      lenSuffix = stringLength suffix;
-      lenContent = stringLength content;
-    in
-    lenContent >= lenSuffix && substring (lenContent - lenSuffix) lenContent content == suffix;
+  mkNode =
+    type: name: path: extra:
+    { inherit name path type; } // extra;
 
   go =
     dir: nodeAttrs:
@@ -31,35 +27,21 @@ let
     foldl' (
       acc: name:
       let
-        type = entries.${name};
+        entryType = entries.${name};
         path = dir + "/${name}";
-        nodeName = if hasSuffix ".nix" name then substring 0 (stringLength name - 4) name else name;
+        m = match "(.*)\\.nix" name;
+        isNix = m != null;
+        nodeName = head m;
       in
-      if type == "directory" then
-        if hasSuffix ".nix" name then
-          abort "Directory with .nix extension: ${name}"
-        else
-          let
-            children = go path (nodeAttrs.${nodeName} or { });
-          in
-          acc
-          // {
-            ${nodeName} = {
-              name = nodeName;
-              path = toString path;
-              type = "dir";
-              children = attrValues children;
-            };
-          }
-      else if hasSuffix ".nix" name then
+      if entryType == "directory" then
         acc
         // {
-          ${nodeName} = {
-            name = nodeName;
-            path = toString path;
-            type = "file";
-            content = nodeAttrs.${nodeName} or null;
-          };
+          ${name} = mkNode "dir" name path { children = attrValues (go path (nodeAttrs.${name} or { })); };
+        }
+      else if isNix then
+        acc
+        // {
+          ${nodeName} = mkNode "file" nodeName path { content = nodeAttrs.${nodeName} or null; };
         }
       else
         acc
@@ -70,7 +52,7 @@ in
 
 {
   name = baseNameOf src;
-  path = toString src;
+  path = src;
   type = "dir";
   children = attrValues tree;
 }
