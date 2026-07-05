@@ -1,6 +1,6 @@
 { lib, haumeaLib }:
 let
-  tree = lib.load { src = ../__fixtures__/common; loader = haumeaLib.loaders.verbatim; };
+  tree = (lib.load { src = ../__fixtures__/common; loader = haumeaLib.loaders.verbatim; }).tree;
   contentOf = name: (builtins.head (builtins.filter (c: c.name == name) tree.children)).content;
 in
 {

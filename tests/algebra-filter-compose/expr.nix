@@ -1,6 +1,6 @@
 { lib }:
 let
-  tree = lib.load { src = ../__fixtures__/common; };
+  tree = (lib.load { src = ../__fixtures__/common; }).tree;
   p = n: n.type != "file" || n.content > 1;
   q = n: n.type != "file" || n.content < 10;
   filterPQ = lib.alg.filter (n: p n && q n) tree;

@@ -1,2 +1,2 @@
 { lib }:
-(lib.load { src = ../__fixtures__/empty; }).children
+(lib.load { src = ../__fixtures__/empty; }).tree.children

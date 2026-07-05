@@ -8,7 +8,7 @@
 }:
 
 let
-  redTree = haumea.lib.load {
+  attrs = haumea.lib.load {
     inherit
       src
       inputs
@@ -17,7 +17,9 @@ let
       ;
   };
 
-  greenTree = super.toTree { inherit src redTree; };
+  tree = super.toTree { inherit src attrs; };
 in
 
-greenTree // { red = redTree; }
+{
+  inherit attrs tree;
+}

@@ -1,6 +1,6 @@
 { lib, haumeaLib }:
 let
-  tree = lib.load { src = ../__fixtures__/common; loader = haumeaLib.loaders.callPackage; };
+  tree = (lib.load { src = ../__fixtures__/common; loader = haumeaLib.loaders.callPackage; }).tree;
 in
 {
   childCount = builtins.length tree.children;

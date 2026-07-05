@@ -1,6 +1,6 @@
 { lib }:
 let
-  tree = lib.load { src = ../__fixtures__/common; };
+  tree = (lib.load { src = ../__fixtures__/common; }).tree;
   filtered = lib.alg.filter (n: n.type != "file" || n.content > 1) tree;
   mapped = lib.alg.map (n: if n.type == "file" then n // { content = n.content * 10; } else n) filtered;
 in

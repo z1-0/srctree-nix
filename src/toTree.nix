@@ -2,7 +2,7 @@ _:
 
 {
   src,
-  redTree,
+  attrs,
 }:
 
 let
@@ -24,7 +24,7 @@ let
     lenContent >= lenSuffix && substring (lenContent - lenSuffix) lenContent content == suffix;
 
   go =
-    dir: redSubtree:
+    dir: nodeAttrs:
     let
       entries = readDir dir;
     in
@@ -40,7 +40,7 @@ let
           abort "Directory with .nix extension: ${name}"
         else
           let
-            children = go path (redSubtree.${nodeName} or { });
+            children = go path (nodeAttrs.${nodeName} or { });
           in
           acc
           // {
@@ -58,19 +58,19 @@ let
             name = nodeName;
             path = toString path;
             type = "file";
-            content = redSubtree.${nodeName} or null;
+            content = nodeAttrs.${nodeName} or null;
           };
         }
       else
         acc
     ) { } (attrNames entries);
 
-  greenChildren = go src redTree;
+  tree = go src attrs;
 in
 
 {
   name = baseNameOf src;
   path = toString src;
   type = "dir";
-  children = attrValues greenChildren;
+  children = attrValues tree;
 }
