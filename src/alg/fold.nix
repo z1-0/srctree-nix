@@ -1,15 +1,9 @@
-{ super }:
+{ self }:
 
 op: init: tree:
 
-let
-  foldFn = super.traverse (
-    node:
-    if node.type == "file" then
-      acc: op acc node
-    else
-      acc: op (builtins.foldl' (acc': f: f acc') acc node.children) node
-  );
-in
+if tree.type == "file" then
+  op init tree
 
-foldFn tree init
+else
+  op (builtins.foldl' (acc: node: self op acc node) init tree.children) tree

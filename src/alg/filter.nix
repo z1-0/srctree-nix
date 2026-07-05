@@ -1,14 +1,12 @@
-{ super }:
+{ self }:
 
-pred:
+pred: node:
 
-super.traverse (
-  node:
-  if node.type == "file" then
-    if pred node then node else null
-  else
-    let
-      kept = builtins.filter (c: c != null) node.children;
-    in
-    if pred node then (node // { children = kept; }) else null
-)
+if node.type == "file" then
+  if pred node then node else null
+
+else if pred node then
+  node // { children = builtins.filter (c: c != null) (map (self pred) node.children); }
+
+else
+  null
