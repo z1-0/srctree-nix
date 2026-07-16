@@ -6,4 +6,4 @@ let
     else node;
   mapped = lib.alg.map addPrefix tree;
 in
-lib.toAttrs mapped
+lib.fromTree mapped

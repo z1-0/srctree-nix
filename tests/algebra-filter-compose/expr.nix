@@ -5,4 +5,4 @@ let
   q = n: n.type != "file" || n.content < 10;
   filterPQ = lib.alg.filter (n: p n && q n) tree;
 in
-lib.toAttrs filterPQ
+lib.fromTree filterPQ

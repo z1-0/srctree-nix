@@ -5,4 +5,4 @@ let
   tree = (lib.load { src = ../__fixtures/common; }).tree;
   mapped = lib.alg.map addOne tree;
 in
-lib.toAttrs mapped
+lib.fromTree mapped

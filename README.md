@@ -55,7 +55,7 @@ let
   ) filteredTree;
 
   # 4. Convert back to attribute set
-  finalAttrs = lib.toAttrs mappedTree;
+  finalAttrs = lib.fromTree mappedTree;
 in
   finalAttrs
 ```
@@ -126,19 +126,19 @@ Returns the root Node.
 
 ---
 
-### `lib.toAttrs`
+### `lib.fromTree`
 
 Fold a Node tree (or subtree) back into a nested attrset.
 
 - **Type signature**:
 
   ```nix
-  lib.toAttrs :: Node -> Attrs
+  lib.fromTree :: Node -> Attrs
   ```
 
 - **Note**:
   > [!WARNING]
-  > Throws `toAttrs: expected Node, got null` if `node` is null. Make sure the root of your filtered tree is not null before converting.
+  > Throws `fromTree: expected Node, got null` if `node` is null. Make sure the root of your filtered tree is not null before converting.
 
 ---
 

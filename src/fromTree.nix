@@ -14,7 +14,7 @@ in
 node:
 
 if node == null then
-  throw "toAttrs: expected Node, got null"
+  throw "fromTree: expected Node, got null"
 
 else if node.type == "file" then
   { ${node.name} = node.content; }

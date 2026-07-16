@@ -3,4 +3,4 @@ let
   tree = (lib.load { src = ../__fixtures/common; }).tree;
   firstFile = builtins.head tree.children;
 in
-lib.toAttrs firstFile
+lib.fromTree firstFile
