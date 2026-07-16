@@ -1,70 +1,53 @@
 _:
 
-{
-  src,
-  attrs,
-}:
+{ src, attrs }:
 
 let
-  inherit (builtins)
-    attrNames
-    attrValues
-    head
-    match
-    readDir
-    ;
+  inherit (builtins) attrNames head match readDir;
 
   go =
     dir: nodeAttrs:
     let
       entries = readDir dir;
-      safeNodeAttrs = if builtins.isAttrs nodeAttrs then nodeAttrs else { };
     in
-    builtins.listToAttrs (
-      builtins.concatMap (
-        name:
+    builtins.concatMap (
+      entry:
+      let
+        entryType = entries.${entry};
+        path = dir + "/${entry}";
+        nixMatch = match "(.*)\\.nix" entry;
+        isNix = nixMatch != null;
+        isDir = entryType == "directory";
+      in
+      if isDir then
+        [
+          {
+            inherit path;
+            name = entry;
+            type = "dir";
+            children = go path (nodeAttrs.${entry} or { });
+          }
+        ]
+      else if isNix then
         let
-          entryType = entries.${name};
-          path = dir + "/${name}";
-          m = match "(.*)\\.nix" name;
+          nodeName = head nixMatch;
         in
-        if entryType == "directory" then
-          [
-            {
-              name = name;
-              value = {
-                inherit name path;
-                type = "dir";
-                children = attrValues (go path (safeNodeAttrs.${name} or { }));
-              };
-            }
-          ]
-        else if m != null then
-          let
-            nodeName = head m;
-          in
-          [
-            {
-              name = nodeName;
-              value = {
-                name = nodeName;
-                inherit path;
-                type = "file";
-                content = safeNodeAttrs.${nodeName} or null;
-              };
-            }
-          ]
-        else
-          [ ]
-      ) (attrNames entries)
-    );
-
-  tree = go src attrs;
+        [
+          {
+            inherit path;
+            name = nodeName;
+            type = "file";
+            content = nodeAttrs.${nodeName} or null;
+          }
+        ]
+      else
+        [ ]
+    ) (attrNames entries);
 in
 
 {
   name = baseNameOf src;
   path = src;
   type = "dir";
-  children = attrValues tree;
+  children = go src (if builtins.isAttrs attrs then attrs else { });
 }
