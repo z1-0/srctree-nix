@@ -1,11 +1,14 @@
 _:
 
 let
-  merge = node: builtins.foldl' (acc: c: acc // go c) { } (node.children or [ ]);
-
-  go =
+  merge =
     node:
-    if node.type == "file" then { ${node.name} = node.content; } else { ${node.name} = merge node; };
+    builtins.listToAttrs (
+      map (c: {
+        name = c.name;
+        value = if c.type == "file" then c.content else merge c;
+      }) node.children
+    );
 in
 
 node:
@@ -14,7 +17,7 @@ if node == null then
   throw "toAttrs: expected Node, got null"
 
 else if node.type == "file" then
-  go node
+  { ${node.name} = node.content; }
 
 else
   merge node
