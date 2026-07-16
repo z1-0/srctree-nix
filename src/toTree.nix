@@ -16,8 +16,8 @@ let
         entryType = entries.${entry};
         path = dir + "/${entry}";
         nixMatch = match "(.*)\\.nix" entry;
-        isNix = nixMatch != null;
-        isDir = entryType == "directory";
+        isDir = entryType == "directory" || (entryType == "symlink" && builtins.pathExists (path + "/."));
+        isNix = (entryType == "regular" || entryType == "symlink") && nixMatch != null;
       in
       if isDir then
         [
