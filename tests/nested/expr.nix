@@ -1,1 +1,1 @@
-{ lib }: lib.fromTree (lib.load { src = ./__fixture; }).tree
+{ lib }: lib.toAttrs (lib.load { src = ./__fixture; }).tree

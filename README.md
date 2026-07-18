@@ -55,7 +55,7 @@ let
   ) filteredTree;
 
   # 4. Convert back to attribute set
-  finalAttrs = lib.fromTree mappedTree;
+  finalAttrs = lib.toAttrs mappedTree;
 in
   finalAttrs
 ```
@@ -109,36 +109,19 @@ Only `.nix` files. Others get skipped, same as haumea's default loader.
 
 ---
 
-### `lib.toTree`
-
-Combine a directory path with haumea's attrs into a Node tree. This is what `lib.load` calls internally. Use it directly if you already ran haumea yourself.
-
-- **Type signature**:
-
-  ```nix
-  lib.toTree :: { src :: Path, attrs :: Attrs } -> Node
-  ```
-
-- `src`: source path.
-- `attrs`: evaluated attrset (e.g. from `haumea.lib.load`).
-
-Returns the root Node.
-
----
-
-### `lib.fromTree`
+### `lib.toAttrs`
 
 Fold a Node tree (or subtree) back into a nested attrset.
 
 - **Type signature**:
 
   ```nix
-  lib.fromTree :: Node -> Attrs
+  lib.toAttrs :: Node -> Attrs
   ```
 
 - **Note**:
   > [!WARNING]
-  > Throws `fromTree: expected Node, got null` if `node` is null. Make sure the root of your filtered tree is not null before converting.
+  > Throws `toAttrs: expected Node, got null` if `node` is null. Make sure the root of your filtered tree is not null before converting.
 
 ---
 

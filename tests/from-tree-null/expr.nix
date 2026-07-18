@@ -1,2 +1,2 @@
 { lib }:
-builtins.tryEval (lib.fromTree null)
+builtins.tryEval (lib.toAttrs null)

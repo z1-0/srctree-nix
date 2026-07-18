@@ -5,4 +5,4 @@ let
   q = n: n.type != "file" || n.content < 10;
   filterPFilterQ = lib.alg.filter p (lib.alg.filter q tree);
 in
-lib.fromTree filterPFilterQ
+lib.toAttrs filterPFilterQ

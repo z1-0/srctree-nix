@@ -4,4 +4,4 @@ let
   identity = node: node;
   mapped = lib.alg.map identity tree;
 in
-lib.fromTree mapped
+lib.toAttrs mapped
