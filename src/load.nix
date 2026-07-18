@@ -1,4 +1,4 @@
-{ haumea, super, ... }:
+{ haumea, super }:
 
 {
   src,
@@ -8,8 +8,6 @@
 }:
 
 let
-  inherit (builtins) attrNames head match readDir;
-
   attrs = haumea.lib.load {
     inherit
       src
@@ -19,50 +17,14 @@ let
       ;
   };
 
-  go =
-    dir: nodeAttrs:
-    let
-      entries = readDir dir;
-    in
-    builtins.concatMap (
-      entry:
+  tree = super.buildTree {
+    inherit src;
+    getContent =
+      paths: name:
       let
-        entryType = entries.${entry};
-        path = dir + "/${entry}";
-        nixMatch = match "(.*)\\.nix" entry;
-        isDir = entryType == "directory" || (entryType == "symlink" && builtins.pathExists (path + "/."));
-        isNix = (entryType == "regular" || entryType == "symlink") && nixMatch != null;
+        obj = builtins.foldl' (acc: key: acc.${key} or { }) attrs paths;
       in
-      if isDir then
-        [
-          {
-            inherit path;
-            name = entry;
-            type = "dir";
-            children = go path (nodeAttrs.${entry} or { });
-          }
-        ]
-      else if isNix then
-        let
-          nodeName = head nixMatch;
-        in
-        [
-          {
-            inherit path;
-            name = nodeName;
-            type = "file";
-            content = nodeAttrs.${nodeName} or null;
-          }
-        ]
-      else
-        [ ]
-    ) (attrNames entries);
-
-  tree = {
-    name = baseNameOf src;
-    path = src;
-    type = "dir";
-    children = go src (if builtins.isAttrs attrs then attrs else { });
+      obj.${name} or null;
   };
 in
 

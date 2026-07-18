@@ -109,6 +109,22 @@ Only `.nix` files. Others get skipped, same as haumea's default loader.
 
 ---
 
+### `lib.loadRaw`
+
+Standalone version of `lib.load` that doesn't depend on haumea. Uses `import` directly for .nix files.
+
+- **Type signature**:
+
+  ```nix
+  lib.loadRaw :: { src :: Path } -> Node
+  ```
+
+- `src`: source directory path.
+
+Returns a root Node.
+
+---
+
 ### `lib.toAttrs`
 
 Fold a Node tree (or subtree) back into a nested attrset.
