@@ -4,5 +4,9 @@
 
 super.buildTree {
   inherit src;
-  getContent = paths: name: import (src + "/${builtins.concatStringsSep "/" paths}/${name}.nix");
+  getContent = paths: name:
+    let
+      subPath = builtins.concatStringsSep "/" (paths ++ [ "${name}.nix" ]);
+    in
+    import (src + "/${subPath}");
 }
