@@ -41,9 +41,7 @@ let
   lib = srctree.lib;
 
   # 1. Load directory and build tree
-  tree = lib.load {
-    src = ./config-dir;
-  };
+  tree = lib.load ./config-dir;
 
   # 2. Filter: keep directories; for files, content must be > 1
   filteredTree = lib.alg.filter (node:
@@ -102,7 +100,7 @@ Only `.nix` files. Others get skipped, same as haumea's default loader.
 Load a directory of `.nix` files using `import` directly. Returns a root Node.
 
 ```nix
-lib.load :: { src :: Path } -> Node
+lib.load :: Path -> Node
 ```
 
 ### `lib.loadHaumea`

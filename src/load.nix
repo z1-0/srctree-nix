@@ -1,6 +1,6 @@
 { super }:
 
-{ src }:
+src:
 
 super.buildTree {
   inherit src;
