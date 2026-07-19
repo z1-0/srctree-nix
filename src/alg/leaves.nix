@@ -3,7 +3,7 @@ _:
 /**
   Collect all leaf nodes (type == "file") into a flat list.
 
-  Uses fold. Drops dir nodes from the result.
+  Drops dir nodes from the result.
 
   # Type
 
