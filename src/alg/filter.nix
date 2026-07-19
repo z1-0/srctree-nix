@@ -35,7 +35,14 @@ if node.type == "file" then
   if pred node then node else null
 
 else if pred node then
-  node // { children = builtins.filter (c: c != null) (map (self pred) node.children); }
+  node // {
+    children = builtins.concatMap (c:
+      let
+        res = self pred c;
+      in
+      if res == null then [ ] else [ res ]
+    ) node.children;
+  }
 
 else
   null
