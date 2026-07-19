@@ -1,5 +1,5 @@
 { lib, haumeaLib }:
-lib.toAttrs (lib.load {
+lib.toAttrs (lib.loadHaumea {
   src = ../__fixtures/common;
   loader = haumeaLib.loaders.scoped;
 }).tree

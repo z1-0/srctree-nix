@@ -1,6 +1,6 @@
 { lib }:
 let
-  tree = lib.loadRaw { src = ../__fixtures/common; };
+  tree = lib.load { src = ../__fixtures/common; };
 in
 {
   name = tree.name;

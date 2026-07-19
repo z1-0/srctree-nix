@@ -1,6 +1,6 @@
 { lib }:
 let
-  tree = (lib.load { src = ../__fixtures/deep; }).tree;
+  tree = (lib.loadHaumea { src = ../__fixtures/deep; }).tree;
   addPrefix = node:
     if node.type == "file" then node // { content = "mapped-${node.content}"; }
     else node;

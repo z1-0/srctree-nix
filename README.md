@@ -38,7 +38,7 @@ let
   lib = haumea-tree.lib;
 
   # 1. Load directory and build tree
-  result = lib.load {
+  result = lib.loadHaumea {
     src = ./config-dir;
   };
 
@@ -94,14 +94,14 @@ Only `.nix` files. Others get skipped, same as haumea's default loader.
 
 ## Core API
 
-### `lib.load`
+### `lib.loadHaumea`
 
-`lib.load` wraps `haumea.lib.load`, same arguments and defaults. Returns `{ attrs, tree }`.
+`lib.loadHaumea` wraps `haumea.lib.loadHaumea`, same arguments and defaults. Returns `{ attrs, tree }`.
 
 - **Type signature**:
 
   ```nix
-  lib.load :: { src :: Path, loader :: Loader?, inputs :: Attrs?, transformer :: [Transformer]? } -> { attrs :: Attrs, tree :: Node }
+  lib.loadHaumea :: { src :: Path, loader :: Loader?, inputs :: Attrs?, transformer :: [Transformer]? } -> { attrs :: Attrs, tree :: Node }
   ```
 
 - `attrs`: haumea's output.
@@ -109,14 +109,14 @@ Only `.nix` files. Others get skipped, same as haumea's default loader.
 
 ---
 
-### `lib.loadRaw`
+### `lib.loadHaumeaRaw`
 
-Standalone version of `lib.load` that doesn't depend on haumea. Uses `import` directly for .nix files.
+Standalone version of `lib.loadHaumea` that doesn't depend on haumea. Uses `import` directly for .nix files.
 
 - **Type signature**:
 
   ```nix
-  lib.loadRaw :: { src :: Path } -> Node
+  lib.loadHaumeaRaw :: { src :: Path } -> Node
   ```
 
 - `src`: source directory path.

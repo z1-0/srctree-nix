@@ -1,2 +1,2 @@
 { lib }:
-(lib.load { src = ../__fixture; }).tree.type
+(lib.loadHaumea { src = ../__fixture; }).tree.type

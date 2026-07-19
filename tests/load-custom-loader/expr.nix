@@ -1,5 +1,5 @@
 { lib }:
-lib.toAttrs (lib.load {
+lib.toAttrs (lib.loadHaumea {
   src = ../__fixtures/common;
   loader = inputs: path: { wrapped = 42; };
 }).tree
