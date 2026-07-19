@@ -1,51 +1,54 @@
-# haumea-tree
+# srctree
 
-Builds a tree on [Haumea](https://github.com/nix-community/haumea)'s filesystem-to-attribute mapping. You can transform the tree with functional algorithms, then convert it back to a regular Nix attribute set.
+A Nix library for filesystem-based tree structures with functional algorithms.
 
 ## Motivation
 
-In multiple projects, I've implemented a lot of "magic" using Haumea's custom Loaders and Transformers. But when I tried to abstract and reuse this magic, I found myself forced to write a lot of recursive code by hand, and was constantly constrained by the low-level rules of Loaders and Transformers.
+I'm a big fan of [Haumea](https://github.com/nix-community/haumea). Most of my projects use it, and I've built a lot of "magic" with its Loaders and Transformers. But when I tried to abstract and reuse this magic, I found myself writing recursive code by hand, constrained by the internal rules of Loaders and Transformers. So this library was born.
 
-The [Red-Green Tree](https://ericlippert.com/2012/06/08/red-green-trees/) concept in syntax trees gave me an idea:
+The [Red-Green Tree](https://ericlippert.com/2012/06/08/red-green-trees/) concept inspired the Haumea integration:
 
-- Red Tree — what Haumea gives you. A filesystem layout mapped to attributes, Loader and Transformer rules and all.
-- Green Tree — atop the Red Tree, with real tree structure, traversal, composition. You work here.
+- Red Tree: what Haumea gives you. A filesystem layout mapped to attributes, Loader and Transformer rules included.
+- Green Tree: built on top of the Red Tree, with real tree structure, traversal, and composition. This is where you work.
 
-Compose, traverse, modify nodes. Leave Loaders and Transformers alone. Lower the Green Tree back to Red when you are done. Build finishes.
+Compose, traverse, modify nodes. Leave Loaders and Transformers alone. When you're done, lower the Green Tree back to Red. Build finishes.
 
-In short, play in the green, shit in the red.
+In short: play in the green, shit in the red.
 
 ---
 
 ## Quick start
 
-### 1. Add to your flake
+### Add to your flake
 
-Add `haumea-tree` to your flake inputs:
+Add `srctree` to your flake inputs:
 
 ```nix
-inputs.haumea-tree.url = "github:z1-0/haumea-tree";
+inputs = {
+  srctree.url = "github:z1-0/srctree-nix";
+  haumea.url = "github:nix-community/haumea";
+};
 ```
 
-### 2. Pipeline example
+### Pipeline example
 
 Load a directory, keep only file nodes whose value is greater than 1, multiply the remaining values by 10, and convert back to a regular attribute set:
 
 ```nix
-{ haumea-tree }:
+{ srctree }:
 
 let
-  lib = haumea-tree.lib;
+  lib = srctree.lib;
 
   # 1. Load directory and build tree
-  result = lib.loadHaumea {
+  tree = lib.load {
     src = ./config-dir;
   };
 
   # 2. Filter: keep directories; for files, content must be > 1
   filteredTree = lib.alg.filter (node:
     node.type != "file" || node.content > 1
-  ) result.tree;
+  ) tree;
 
   # 3. Map: multiply all file node values by 10
   mappedTree = lib.alg.map (node:
@@ -64,7 +67,7 @@ in
 
 ## Data structure: Node
 
-Every directory and `.nix` file is a **Node** with one of two shapes:
+Every directory and `.nix` file is a Node with one of two shapes:
 
 ### Directory node
 
@@ -94,50 +97,35 @@ Only `.nix` files. Others get skipped, same as haumea's default loader.
 
 ## Core API
 
+### `lib.load`
+
+Load a directory of `.nix` files using `import` directly. Returns a root Node.
+
+```nix
+lib.load :: { src :: Path } -> Node
+```
+
 ### `lib.loadHaumea`
 
-`lib.loadHaumea` wraps `haumea.lib.loadHaumea`, same arguments and defaults. Returns `{ attrs, tree }`.
+A haumea-aware loader. Same arguments and defaults as haumea. Returns `{ attrs, tree }`.
 
-- **Type signature**:
-
-  ```nix
-  lib.loadHaumea :: { src :: Path, loader :: Loader?, inputs :: Attrs?, transformer :: [Transformer]? } -> { attrs :: Attrs, tree :: Node }
-  ```
+```nix
+lib.loadHaumea :: { src :: Path, loader :: Loader?, inputs :: Attrs?, transformer :: [Transformer]? } -> { attrs :: Attrs, tree :: Node }
+```
 
 - `attrs`: haumea's output.
 - `tree`: root Node.
 
----
-
-### `lib.loadHaumeaRaw`
-
-Standalone version of `lib.loadHaumea` that doesn't depend on haumea. Uses `import` directly for .nix files.
-
-- **Type signature**:
-
-  ```nix
-  lib.loadHaumeaRaw :: { src :: Path } -> Node
-  ```
-
-- `src`: source directory path.
-
-Returns a root Node.
-
----
-
 ### `lib.toAttrs`
 
-Fold a Node tree (or subtree) back into a nested attrset.
+Convert a tree (or subtree) into Haumea's filesystem-to-attribute mapping.
 
-- **Type signature**:
+```nix
+lib.toAttrs :: Node -> Attrs
+```
 
-  ```nix
-  lib.toAttrs :: Node -> Attrs
-  ```
-
-- **Note**:
-  > [!WARNING]
-  > Throws `toAttrs: expected Node, got null` if `node` is null. Make sure the root of your filtered tree is not null before converting.
+> [!WARNING]
+> Throws if `node` is null. Make sure the root of your filtered tree is not null before converting.
 
 ---
 
@@ -149,102 +137,84 @@ All tree operations live under `lib.alg`.
 
 Prune the tree by predicate.
 
-- **Type signature**:
+```nix
+lib.alg.filter :: (Node -> Bool) -> Node -> (Node | null)
+```
 
-  ```nix
-  lib.alg.filter :: (Node -> Bool) -> Node -> (Node | null)
-  ```
+Example (keep only nodes whose name starts with `"service"`):
 
-- **Example** (keep only nodes whose name starts with `"service"`):
-
-  ```nix
-  lib.alg.filter (node:
-    builtins.match "service.*" node.name != null
-  ) tree
-  ```
-
----
+```nix
+lib.alg.filter (node:
+  builtins.match "service.*" node.name != null
+) tree
+```
 
 ### `lib.alg.map`
 
 Transform every node top-down. Tree structure stays intact.
 
-- **Type signature**:
+```nix
+lib.alg.map :: (Node -> Node) -> Node -> Node
+```
 
-  ```nix
-  lib.alg.map :: (Node -> Node) -> Node -> Node
-  ```
+Example (uppercase all file node content, assuming string content):
 
-- **Example** (uppercase all file node content, assuming string content):
-
-  ```nix
-  lib.alg.map (node:
-    if node.type == "file"
-    then node // { content = builtins.toUpper node.content; }
-    else node
-  ) tree
-  ```
-
----
+```nix
+lib.alg.map (node:
+  if node.type == "file"
+  then node // { content = builtins.toUpper node.content; }
+  else node
+) tree
+```
 
 ### `lib.alg.fold`
 
 Depth-first fold (catamorphism). Good for aggregating metadata or counting.
 
-- **Type signature**:
+```nix
+lib.alg.fold :: (acc -> Node -> acc) -> acc -> Node -> acc
+```
 
-  ```nix
-  lib.alg.fold :: (acc -> Node -> acc) -> acc -> Node -> acc
-  ```
+Example 1 (count all file nodes in the tree):
 
-- **Example 1** (count all file nodes in the tree):
+```nix
+lib.alg.fold (acc: node:
+  acc + (if node.type == "file" then 1 else 0)
+) 0 tree
+```
 
-  ```nix
-  lib.alg.fold (acc: node:
-    acc + (if node.type == "file" then 1 else 0)
-  ) 0 tree
-  ```
+Example 2 (collect all node paths into a list):
 
-- **Example 2** (collect all node paths into a list):
-
-  ```nix
-  lib.alg.fold (acc: node:
-    acc ++ [ node.path ]
-  ) [ ] tree
-  ```
-
----
+```nix
+lib.alg.fold (acc: node:
+  acc ++ [ node.path ]
+) [ ] tree
+```
 
 ### `lib.alg.leaves`
 
 Flat list of file nodes only.
 
-- **Type signature**:
+```nix
+lib.alg.leaves :: Node -> [Node]
+```
 
-  ```nix
-  lib.alg.leaves :: Node -> [Node]
-  ```
+Example (list names of all Nix files):
 
-- **Example** (list names of all Nix files):
-
-  ```nix
-  map (fileNode: fileNode.name) (lib.alg.leaves tree)
-  ```
-
----
+```nix
+map (fileNode: fileNode.name) (lib.alg.leaves tree)
+```
 
 ### `lib.alg.flatten`
 
 Flat list of all nodes (files and directories) via depth-first traversal.
 
-- **Type signature**:
+```nix
+lib.alg.flatten :: Node -> [Node]
+```
 
-  ```nix
-  lib.alg.flatten :: Node -> [Node]
-  ```
+Example (collect all paths):
 
-- **Example** (collect all paths):
-
-  ```nix
-  map (node: node.path) (lib.alg.flatten tree)
-  ```
+```nix
+map (node: node.path) (lib.alg.flatten tree)
+```
