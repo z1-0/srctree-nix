@@ -1,4 +1,4 @@
-{ super }:
+_:
 
 /**
   Flatten the tree into a flat list, depth first.
@@ -22,4 +22,11 @@
   ```
 */
 
-super.fold (acc: node: acc ++ [ node ]) [ ]
+let
+  go = node:
+    if node.type == "file" then
+      [ node ]
+    else
+      builtins.concatMap go node.children ++ [ node ];
+in
+go
