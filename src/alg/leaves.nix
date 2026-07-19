@@ -1,4 +1,4 @@
-{ super }:
+_:
 
 /**
   Collect all leaf nodes (type == "file") into a flat list.
@@ -22,4 +22,11 @@
   ```
 */
 
-super.fold (acc: node: if node.type == "file" then acc ++ [ node ] else acc) [ ]
+let
+  go = node:
+    if node.type == "file" then
+      [ node ]
+    else
+      builtins.concatMap go node.children;
+in
+go
