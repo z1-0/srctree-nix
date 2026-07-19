@@ -1,4 +1,4 @@
-_:
+{ self }:
 
 /**
   Collect all leaf nodes (type == "file") into a flat list.
@@ -22,11 +22,10 @@ _:
   ```
 */
 
-let
-  go = node:
-    if node.type == "file" then
-      [ node ]
-    else
-      builtins.concatMap go node.children;
-in
-go
+node:
+
+if node.type == "file" then
+  [ node ]
+
+else
+  builtins.concatMap self node.children

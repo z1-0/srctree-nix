@@ -1,4 +1,4 @@
-_:
+{ self }:
 
 /**
   Flatten the tree into a flat list, depth first.
@@ -22,11 +22,10 @@ _:
   ```
 */
 
-let
-  go = node:
-    if node.type == "file" then
-      [ node ]
-    else
-      builtins.concatMap go node.children ++ [ node ];
-in
-go
+node:
+
+if node.type == "file" then
+  [ node ]
+
+else
+  builtins.concatMap self node.children ++ [ node ]
