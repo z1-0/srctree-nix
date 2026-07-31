@@ -13,10 +13,9 @@ in
 
 node:
 
-if node == null then
-  throw "toAttrs: expected Node, got null"
+assert node != null;
 
-else if node.type == "file" then
+if node.type == "file" then
   { ${node.name} = node.content; }
 
 else
