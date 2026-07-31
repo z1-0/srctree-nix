@@ -12,30 +12,22 @@ _:
 }:
 
 let
-  inherit (builtins)
-    attrNames
-    head
-    match
-    readDir
-    ;
+  inherit (builtins) attrNames head match pathExists readDir ;
 
-  go =
-    dir: paths:
-    let
-      entries = readDir dir;
-    in
+  go = dir: paths: let
+    entries = readDir dir;
+  in
     builtins.concatMap (
-      entry:
-      let
+      entry: let
         entryDir = dir + "/${entry}";
-        entryPaths = paths ++ [ entry ];
+        entryPaths = paths ++ [entry];
         entryType = entries.${entry};
         nixMatch = match "(.*)\\.nix" entry;
-        isDir = entryType == "directory" || (entryType == "symlink" && builtins.pathExists (entryDir + "/."));
+        isDir = entryType == "directory" || (entryType == "symlink" && pathExists (entryDir + "/."));
         isNix = (entryType == "regular" || entryType == "symlink") && nixMatch != null;
       in
-      if isDir then
-        [
+        if isDir
+        then [
           {
             path = entryDir;
             name = entry;
@@ -43,11 +35,10 @@ let
             children = go entryDir entryPaths;
           }
         ]
-      else if isNix then
-        let
+        else if isNix
+        then let
           nodeName = head nixMatch;
-        in
-        [
+        in [
           {
             path = entryDir;
             name = nodeName;
@@ -55,14 +46,13 @@ let
             content = getContent paths nodeName;
           }
         ]
-      else
-        [ ]
+        else []
     ) (attrNames entries);
 in
-
-{
-  name = baseNameOf src;
-  path = src;
-  type = "dir";
-  children = go src [ ];
-}
+  
+  if !pathExists src then null else {
+    name = baseNameOf src;
+    path = src;
+    type = "dir";
+    children = go src [];
+  }

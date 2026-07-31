@@ -97,10 +97,10 @@ Only `.nix` files. Others get skipped, same as haumea's default loader.
 
 ### `lib.load`
 
-Load a directory of `.nix` files using `import` directly. Returns a root Node.
+Load a directory of `.nix` files using `import` directly. Returns a root Node, or `null` if the directory does not exist.
 
 ```nix
-lib.load :: Path -> Node
+lib.load :: Path -> Node | null
 ```
 
 ### `lib.loadHaumea`
@@ -112,7 +112,7 @@ lib.loadHaumea :: { src :: Path, loader :: Loader?, inputs :: Attrs?, transforme
 ```
 
 - `attrs`: haumea's output.
-- `tree`: root Node.
+- `tree`: root Node, or `null` if `src` does not exist.
 
 ### `lib.toAttrs`
 
