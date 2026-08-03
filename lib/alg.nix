@@ -2,6 +2,8 @@ let
   /**
     True if pred holds for every node.
 
+    Short-circuits: stops as soon as pred fails for a node.
+
     # Type
 
     ```
@@ -17,19 +19,28 @@ let
 
     ```nix
     # are all file contents positive?
-    alg.all (n: n.type == "file" -> n.content > 0) tree
+    alg.all (n: n.type != "file" || n.content > 0) tree
 
     # are all file contents strings?
-    alg.all (n: n.type == "file" -> builtins.isString n.content) tree
+    alg.all (n: n.type != "file" || builtins.isString n.content) tree
     ```
   */
-  all = pred: fold (acc: node: acc && pred node) true;
+  all =
+    pred:
+    let
+      go =
+        node:
+        if node.type == "file" then
+          pred node
+        else
+          pred node && builtins.all go node.children;
+    in
+    go;
 
   /**
     True if pred holds for at least one node.
 
-    Traverses the whole tree without short-circuiting, which is fine under
-    lazy evaluation.
+    Short-circuits: stops as soon as pred holds for a node.
 
     # Type
 
@@ -52,7 +63,17 @@ let
     alg.any (n: n.type == "file" && n.name == "config.nix") tree
     ```
   */
-  any = pred: fold (acc: node: acc || pred node) false;
+  any =
+    pred:
+    let
+      go =
+        node:
+        if node.type == "file" then
+          pred node
+        else
+          pred node || builtins.any go node.children;
+    in
+    go;
 
   /**
     Filter a tree by predicate.
