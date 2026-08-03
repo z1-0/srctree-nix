@@ -1,14 +1,48 @@
 src:
 
 let
-  buildTree = import ./__buildTree.nix;
-in
+  inherit (builtins) attrNames head match pathExists readDir;
 
-buildTree {
-  inherit src;
   getContent = paths: name:
     let
       subPath = builtins.concatStringsSep "/" (paths ++ [ "${name}.nix" ]);
     in
     import (src + "/${subPath}");
+
+  go = dir: segments:
+    let
+      dirEntries = readDir dir;
+    in
+      builtins.filter (n: n != null) (map (mkNode dir segments dirEntries) (attrNames dirEntries));
+
+  mkNode = dir: segments: dirEntries: entryName: let
+    entryDir = dir + "/${entryName}";
+    entrySegments = segments ++ [entryName];
+    entryType = dirEntries.${entryName};
+    isDir = entryType == "directory" || (entryType == "symlink" && pathExists (entryDir + "/."));
+    nixMatch = match "(.+)\\.nix" entryName;
+    isNix = (entryType == "regular" || entryType == "symlink") && nixMatch != null;
+  in
+    if isDir then {
+      path = entryDir;
+      name = entryName;
+      type = "dir";
+      children = go entryDir entrySegments;
+    }
+    else if isNix then let
+      nodeName = head nixMatch;
+    in {
+      path = entryDir;
+      name = nodeName;
+      type = "file";
+      content = getContent segments nodeName;
+    }
+    else null;
+in
+
+if !pathExists src then null else {
+  name = baseNameOf src;
+  path = src;
+  type = "dir";
+  children = go src [];
 }
