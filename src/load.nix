@@ -1,8 +1,10 @@
-{ super }:
-
 src:
 
-super.buildTree {
+let
+  buildTree = import ./__buildTree.nix;
+in
+
+buildTree {
   inherit src;
   getContent = paths: name:
     let
