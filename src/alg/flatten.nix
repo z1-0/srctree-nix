@@ -1,5 +1,3 @@
-{ self }:
-
 /**
   Flatten the tree into a flat list, depth first.
 
@@ -22,10 +20,14 @@
   ```
 */
 
-node:
+let
+  flatten = node:
 
-if node.type == "file" then
-  [ node ]
+  if node.type == "file" then
+    [ node ]
 
-else
-  builtins.concatMap self node.children ++ [ node ]
+  else
+    builtins.concatMap flatten node.children ++ [ node ];
+in
+
+flatten

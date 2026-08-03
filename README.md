@@ -26,7 +26,6 @@ Add `srctree` to your flake inputs:
 ```nix
 inputs = {
   srctree.url = "github:z1-0/srctree-nix";
-  haumea.url = "github:nix-community/haumea";
 };
 ```
 
@@ -102,17 +101,6 @@ Load a directory of `.nix` files using `import` directly. Returns a root Node, o
 ```nix
 lib.load :: Path -> Node | null
 ```
-
-### `lib.loadHaumea`
-
-A haumea-aware loader. Same arguments and defaults as haumea. Returns `{ attrs, tree }`.
-
-```nix
-lib.loadHaumea :: { src :: Path, loader :: Loader?, inputs :: Attrs?, transformer :: [Transformer]? } -> { attrs :: Attrs, tree :: Node }
-```
-
-- `attrs`: haumea's output.
-- `tree`: root Node, or `null` if `src` does not exist.
 
 ### `lib.toAttrs`
 

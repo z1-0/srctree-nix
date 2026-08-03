@@ -1,5 +1,3 @@
-{ self }:
-
 /**
   Depth-first catamorphism over a tree.
 
@@ -28,10 +26,14 @@
   ```
 */
 
-op: init: tree:
+let
+  fold = op: init: tree:
 
-if tree.type == "file" then
-  op init tree
+  if tree.type == "file" then
+    op init tree
 
-else
-  op (builtins.foldl' (acc: node: self op acc node) init tree.children) tree
+  else
+    op (builtins.foldl' (acc: node: fold op acc node) init tree.children) tree;
+in
+
+fold

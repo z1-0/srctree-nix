@@ -1,5 +1,3 @@
-{ self }:
-
 /**
   Filter a tree by predicate.
 
@@ -29,20 +27,24 @@
   ```
 */
 
-pred: node:
+let
+  filter = pred: node:
 
-if node.type == "file" then
-  if pred node then node else null
+  if node.type == "file" then
+    if pred node then node else null
 
-else if pred node then
-  node // {
-    children = builtins.concatMap (c:
-      let
-        res = self pred c;
-      in
-      if res == null then [ ] else [ res ]
-    ) node.children;
-  }
+  else if pred node then
+    node // {
+      children = builtins.concatMap (c:
+        let
+          res = filter pred c;
+        in
+        if res == null then [ ] else [ res ]
+      ) node.children;
+    }
 
-else
-  null
+  else
+    null;
+in
+
+filter

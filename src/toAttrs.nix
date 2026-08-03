@@ -1,5 +1,3 @@
-_:
-
 let
   merge =
     node:
