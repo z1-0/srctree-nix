@@ -42,9 +42,9 @@ let
   # 1. Load directory and build tree
   tree = lib.load ./config-dir;
 
-  # 2. Filter: keep directories; for files, content must be > 1
-  filteredTree = lib.alg.filter (node:
-    node.type != "file" || node.content > 1
+  # 2. Filter: keep only files whose content is > 1; dirs survive if any child does
+  filteredTree = lib.alg.filterLeaves (node:
+    node.content > 1
   ) tree;
 
   # 3. Map: multiply all file node values by 10
@@ -119,38 +119,85 @@ lib.toAttrs :: Node -> Attrs
 
 All tree operations live under `lib.alg`.
 
+### `lib.alg.all` / `lib.alg.any`
+
+Test whether a predicate holds for every / at least one node.
+
+```nix
+lib.alg.all :: (Node -> Bool) -> Node -> Bool
+lib.alg.any :: (Node -> Bool) -> Node -> Bool
+```
+
+Example (are all file contents positive?):
+
+```nix
+lib.alg.all (node: node.type == "file" -> node.content > 0) tree
+```
+
+Example (is there any file with negative content?):
+
+```nix
+lib.alg.any (node: node.type == "file" && node.content < 0) tree
+```
+
 ### `lib.alg.filter`
 
-Prune the tree by predicate.
+Prune the tree by predicate. The predicate is tested against every node: a failed file is dropped; a failed dir is pruned entirely, subtree included. Returns `null` if the root does not survive.
 
 ```nix
 lib.alg.filter :: (Node -> Bool) -> Node -> (Node | null)
 ```
 
-Example (keep only nodes whose name starts with `"service"`):
+Example (keep every node except the dir named `"sub"`):
 
 ```nix
 lib.alg.filter (node:
-  builtins.match "service.*" node.name != null
+  node.type == "file" || node.name != "sub"
 ) tree
 ```
 
-### `lib.alg.map`
+### `lib.alg.filterLeaves`
 
-Transform every node top-down. Tree structure stays intact.
+Prune the tree by predicate, testing file nodes only. Dirs are kept automatically as long as at least one child survives.
 
 ```nix
-lib.alg.map :: (Node -> Node) -> Node -> Node
+lib.alg.filterLeaves :: (Node -> Bool) -> Node -> (Node | null)
 ```
 
-Example (uppercase all file node content, assuming string content):
+Example (keep only files whose content is greater than 1):
 
 ```nix
-lib.alg.map (node:
-  if node.type == "file"
-  then node // { content = builtins.toUpper node.content; }
-  else node
+lib.alg.filterLeaves (node:
+  node.content > 1
 ) tree
+```
+
+### `lib.alg.find`
+
+Depth-first search for the first matching node (pre-order).
+
+```nix
+lib.alg.find :: (Node -> Bool) -> Node -> (Node | null)
+```
+
+Example (find the first file whose content is 42):
+
+```nix
+lib.alg.find (node: node.type == "file" && node.content == 42) tree
+```
+
+### `lib.alg.flatten`
+
+Flat list of all nodes (files and directories) via depth-first traversal (post-order).
+
+```nix
+lib.alg.flatten :: Node -> [Node]
+```
+
+Example (collect all paths):
+
+```nix
+map (node: node.path) (lib.alg.flatten tree)
 ```
 
 ### `lib.alg.fold`
@@ -179,7 +226,7 @@ lib.alg.fold (acc: node:
 
 ### `lib.alg.leaves`
 
-Flat list of file nodes only.
+Flat list of file nodes only, depth first (post-order).
 
 ```nix
 lib.alg.leaves :: Node -> [Node]
@@ -191,16 +238,53 @@ Example (list names of all Nix files):
 map (fileNode: fileNode.name) (lib.alg.leaves tree)
 ```
 
-### `lib.alg.flatten`
+### `lib.alg.map`
 
-Flat list of all nodes (files and directories) via depth-first traversal.
+Transform every node bottom-up (children first, then the parent). Tree structure stays intact.
 
 ```nix
-lib.alg.flatten :: Node -> [Node]
+lib.alg.map :: (Node -> Node) -> Node -> Node
 ```
 
-Example (collect all paths):
+Example (uppercase all file node content, assuming string content):
 
 ```nix
-map (node: node.path) (lib.alg.flatten tree)
+lib.alg.map (node:
+  if node.type == "file"
+  then node // { content = builtins.toUpper node.content; }
+  else node
+) tree
+```
+
+### `lib.alg.mapLeaves`
+
+Map a function over the file nodes only; dirs pass through untouched.
+
+```nix
+lib.alg.mapLeaves :: (Node -> Node) -> Node -> Node
+```
+
+Example (uppercase all file node content, assuming string content):
+
+```nix
+lib.alg.mapLeaves (node:
+  node // { content = builtins.toUpper node.content; }
+) tree
+```
+
+### `lib.alg.traverse`
+
+Low-level bottom-up traversal primitive used to build the combinators above. Receives one callback for file nodes and one for dir nodes (whose children are already transformed).
+
+```nix
+lib.alg.traverse :: (Node -> a) -> (Node -> a) -> Node -> a
+```
+
+Example (uppercase all file node content, dirs unchanged):
+
+```nix
+lib.alg.traverse
+  (node: node // { content = builtins.toUpper node.content; })
+  (node: node)
+  tree
 ```
