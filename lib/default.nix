@@ -1,9 +1,7 @@
 {
-  lib = let
+  lib = {
     load = import ./src/load.nix;
     toAttrs = import ./src/toAttrs.nix;
-    alg = import ./src/alg;
-  in {
-    inherit load toAttrs alg;
+    alg = import ./src/alg.nix;
   };
 }
