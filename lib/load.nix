@@ -1,41 +1,45 @@
 src:
 
 let
-  inherit (builtins) attrNames concatMap head match pathExists readDir;
+  inherit (builtins) attrNames baseNameOf concatMap head match pathExists readDir;
 
   go = dir:
     let
-      dirEntries = readDir dir;
+      dirContents = readDir dir;
     in
-    concatMap (mkNode dir dirEntries) (attrNames dirEntries);
+    concatMap (mkNode dir dirContents) (attrNames dirContents);
 
-  mkNode = dir: dirEntries: entryName:
+  mkNode = dir: dirContents: childName:
     let
-      entryDir = dir + "/${entryName}";
-      entryType = dirEntries.${entryName};
-      nixMatch = match "(.+)\\.nix" entryName;
-      isNix = (entryType == "regular" || entryType == "symlink") && nixMatch != null;
+      childDir = dir + "/${childName}";
+      childType = dirContents.${childName};
+      nixMatch = match "(.+)\\.nix" childName;
+      isNix = (childType == "regular" || childType == "symlink") && nixMatch != null;
+      isDir = childType == "directory" || childType == "symlink";
     in
-    if entryType == "directory" then [
+    if isNix then [
       {
-        path = entryDir;
-        name = entryName;
-        type = "dir";
-        children = go entryDir;
-      }
-    ]
-    else if isNix then [
-      {
-        path = entryDir;
+        path = childDir;
         name = head nixMatch;
         type = "file";
-        content = import entryDir;
+        content = import childDir;
+      }
+    ]
+    else if isDir then [
+      {
+        path = childDir;
+        name = childName;
+        type = "dir";
+        children = go childDir;
       }
     ]
     else [ ];
 in
 
-if !pathExists src then null else {
+if !pathExists src then null
+else if !pathExists "${src}/." then
+  throw "srctree: load: '${src}' is not a directory"
+else {
   name = baseNameOf src;
   path = src;
   type = "dir";

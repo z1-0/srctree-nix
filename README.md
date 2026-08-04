@@ -6,14 +6,7 @@ A Nix library for filesystem-based tree structures with functional algorithms.
 
 I'm a big fan of [Haumea](https://github.com/nix-community/haumea). Most of my projects use it, and I've built a lot of "magic" with its Loaders and Transformers. But when I tried to abstract and reuse this magic, I found myself writing recursive code by hand, constrained by the internal rules of Loaders and Transformers. So this library was born.
 
-The [Red-Green Tree](https://ericlippert.com/2012/06/08/red-green-trees/) concept inspired the Haumea integration:
-
-- Red Tree: what Haumea gives you. A filesystem layout mapped to attributes, Loader and Transformer rules included.
-- Green Tree: built on top of the Red Tree, with real tree structure, traversal, and composition. This is where you work.
-
-Compose, traverse, modify nodes. Leave Loaders and Transformers alone. When you're done, lower the Green Tree back to Red. Build finishes.
-
-In short: play in the green, shit in the red.
+srctree starts from the same insight — a directory of Nix files is a tree — and makes the tree itself the product: load it with `lib.load`, transform it with `lib.alg`, and when you're done, view it as a plain attribute set with `lib.toAttrs`. Build finishes.
 
 ---
 
@@ -53,8 +46,11 @@ let
     then node // { content = node.content * 10; }
     else node
   ) filteredTree;
+
+  # 4. Convert to an attribute-set view
+  finalAttrs = lib.toAttrs mappedTree;
 in
-  mappedTree
+  finalAttrs
 ```
 
 ---
@@ -93,11 +89,43 @@ Only `.nix` files. Others get skipped, same as haumea's default loader.
 
 ### `lib.load`
 
-Load a directory of `.nix` files using `import` directly. Returns a root Node, or `null` if the directory does not exist.
+Load a directory of `.nix` files using `import` directly. Returns a root Node, or `null` if the directory does not exist; throws if the path exists but is not a directory.
+
+Symlinks are followed: a symlink whose name ends in `.nix` is loaded as a file node; any other symlink becomes a dir node whose children `readDir` resolves. A symlink to a plain file, or a dangling one, fails in `readDir` when the dir node's children are forced (e.g. by `leaves`, `flatten`, or `toAttrs`) — it surfaces as an error instead of vanishing silently.
+
+> [!WARNING]
+> Symlinks are followed with no cycle detection. A link that points back into its own ancestry (e.g. `ln -s . self`) recurses forever and hangs the evaluation; keep symlinked directories pointing outside the tree or into a sibling subtree.
 
 ```nix
 lib.load :: Path -> Node | null
 ```
+
+### `lib.toAttrs`
+
+Convert a tree into an attribute-set view: every dir node keeps its canonical fields and also serves as a filesystem-based index of its children, so a file at `x/y/z.nix` is reached as `attrs.x.y.z`, and that value is the Node itself.
+
+```nix
+lib.toAttrs :: Node -> Attrs
+```
+
+Example:
+
+```nix
+lib.toAttrs (lib.load ./config-dir)
+# {
+#   name = "config-dir";
+#   type = "dir";
+#   path = /absolute/path/config-dir;
+#   children = [ ... ];   # canonical, unchanged
+#   foo = { ... };        # child dir, indexed by path segment
+#   bar = <Node>;         # child file node, indexed by path segment
+# }
+```
+
+> [!WARNING]
+> - Asserts if `node` is null. Check the result of `load`/`filterLeaves` first.
+> - `name`, `type`, `path`, `children`, `content` are reserved: a child with one of those names makes the colliding attribute a lazy error that fires only when touched, reminding you to rename the child.
+> - The result is a view, not a tree: the indexed attributes mirror the children as they were when `toAttrs` ran. Running a tree algorithm on an Attrs rebuilds `children` but leaves them stale. Transform the tree first, then `toAttrs` last; never transform the result.
 
 ---
 
@@ -117,7 +145,7 @@ lib.alg.any :: (Node -> Bool) -> Node -> Bool
 Example (are all file contents positive?):
 
 ```nix
-lib.alg.all (node: node.type == "file" -> node.content > 0) tree
+lib.alg.all (node: node.type != "file" || node.content > 0) tree
 ```
 
 Example (is there any file with negative content?):
