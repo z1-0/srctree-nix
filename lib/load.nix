@@ -1,48 +1,43 @@
 src:
 
 let
-  inherit (builtins) attrNames head match pathExists readDir;
+  inherit (builtins) attrNames concatMap head match pathExists readDir;
 
-  getContent = paths: name:
-    let
-      subPath = builtins.concatStringsSep "/" (paths ++ [ "${name}.nix" ]);
-    in
-    import (src + "/${subPath}");
-
-  go = dir: segments:
+  go = dir:
     let
       dirEntries = readDir dir;
     in
-      builtins.filter (n: n != null) (map (mkNode dir segments dirEntries) (attrNames dirEntries));
+    concatMap (mkNode dir dirEntries) (attrNames dirEntries);
 
-  mkNode = dir: segments: dirEntries: entryName: let
-    entryDir = dir + "/${entryName}";
-    entrySegments = segments ++ [entryName];
-    entryType = dirEntries.${entryName};
-    isDir = entryType == "directory" || (entryType == "symlink" && pathExists (entryDir + "/."));
-    nixMatch = match "(.+)\\.nix" entryName;
-    isNix = (entryType == "regular" || entryType == "symlink") && nixMatch != null;
-  in
-    if isDir then {
-      path = entryDir;
-      name = entryName;
-      type = "dir";
-      children = go entryDir entrySegments;
-    }
-    else if isNix then let
-      nodeName = head nixMatch;
-    in {
-      path = entryDir;
-      name = nodeName;
-      type = "file";
-      content = getContent segments nodeName;
-    }
-    else null;
+  mkNode = dir: dirEntries: entryName:
+    let
+      entryDir = dir + "/${entryName}";
+      entryType = dirEntries.${entryName};
+      nixMatch = match "(.+)\\.nix" entryName;
+      isNix = (entryType == "regular" || entryType == "symlink") && nixMatch != null;
+    in
+    if entryType == "directory" then [
+      {
+        path = entryDir;
+        name = entryName;
+        type = "dir";
+        children = go entryDir;
+      }
+    ]
+    else if isNix then [
+      {
+        path = entryDir;
+        name = head nixMatch;
+        type = "file";
+        content = import entryDir;
+      }
+    ]
+    else [ ];
 in
 
 if !pathExists src then null else {
   name = baseNameOf src;
   path = src;
   type = "dir";
-  children = go src [];
+  children = go src;
 }
