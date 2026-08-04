@@ -53,11 +53,8 @@ let
     then node // { content = node.content * 10; }
     else node
   ) filteredTree;
-
-  # 4. Convert back to attribute set
-  finalAttrs = lib.toAttrs mappedTree;
 in
-  finalAttrs
+  mappedTree
 ```
 
 ---
@@ -101,17 +98,6 @@ Load a directory of `.nix` files using `import` directly. Returns a root Node, o
 ```nix
 lib.load :: Path -> Node | null
 ```
-
-### `lib.toAttrs`
-
-Convert a tree (or subtree) into Haumea's filesystem-to-attribute mapping.
-
-```nix
-lib.toAttrs :: Node -> Attrs
-```
-
-> [!WARNING]
-> Throws if `node` is null. Make sure the root of your filtered tree is not null before converting.
 
 ---
 
