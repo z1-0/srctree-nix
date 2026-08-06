@@ -78,9 +78,9 @@ let
   /**
     Filter a tree with separate callbacks for file and dir nodes.
 
-    onFile maps a file node to a survivor (or null). onDir receives a dir
-    node whose surviving children are already filtered, and decides whether
-    the dir itself survives.
+    onFile maps a file node to a kept node (or null). onDir receives a dir
+    node whose kept children are already filtered, and returns whether to
+    keep the dir.
   */
   filterWith =
     onFile: onDir:
@@ -95,13 +95,13 @@ let
   /**
     Filter a tree by predicate.
 
-    The predicate is tested against every node. A file node is kept iff it
-    passes; a dir node is kept iff it passes, with non-surviving children
-    stripped, and is pruned entirely (subtree included) otherwise. The whole
-    tree is null if the root does not survive.
+    Run the predicate against every node. A file node is kept if it
+    passes; a dir node is kept if it passes, with failed children
+    stripped; a dir that fails is pruned entirely, subtree included. The
+    tree is null if the root is dropped.
 
-    See also `filterLeaves` for a version that only tests file nodes and
-    keeps dirs automatically.
+    See also `filterLeaves` for a version that tests only file nodes and
+    keeps dirs.
 
     # Type
 
@@ -131,8 +131,8 @@ let
   /**
     Filter a tree by predicate, testing file nodes only.
 
-    A dir node survives iff at least one of its children survives, no
-    predicate is ever applied to it.
+    A dir node is kept iff at least one of its children is kept; the
+    predicate never tests dir nodes.
 
     # Type
 
@@ -200,7 +200,7 @@ let
     go;
 
   /**
-    Flatten the tree into a flat list, depth first (post-order).
+    Flatten the tree into a list, depth first (post-order).
 
     Unlike leaves, this includes all nodes (both dir and file).
 

@@ -1,19 +1,16 @@
 /**
-  Convert a tree into an attribute-set view (Attrs).
-
-  Every dir node keeps its canonical fields and also serves as a
-  filesystem-based index of its children: each child is reachable as an
-  attribute named after its path segment, so a file at `x/y/z.nix` is
-  reached as `attrs.x.y.z`.
+  Makes the tree read like a filesystem, haumea-style: each dir node
+  also indexes its children, so the file at `x/y/z.nix` shows up as
+  `attrs.x.y.z`, holding the Node itself. The tree itself doesn't
+  change: `name`, `type`, `path`, and `children` stay, and every tree
+  algorithm keeps working on the result. The one gotcha: the index is a
+  snapshot of the tree at the moment `toAttrs` ran, so if you still
+  transform the tree afterwards, `children` updates but the index stays
+  stale. Transform the tree first, then `toAttrs` last.
 
   The names `name`, `type`, `path`, `children`, and `content` are reserved:
   a child with one of those names makes the colliding attribute a lazy
-  error that fires only when touched, reminding you to rename the child.
-
-  The result is a view, not a tree: the indexed attributes mirror the
-  children as they were when `toAttrs` ran. Running a tree algorithm on
-  an Attrs rebuilds `children` but leaves them stale. Transform the tree
-  first, then `toAttrs` last; never transform the result.
+  error that fires only when touched, so rename the child.
 
   Asserts that `node` is not null.
 
@@ -44,9 +41,9 @@ assert node != null;
 
 alg.traverse (n: n) (
   n:
-  # Only `children` is rebuilt here; the indexed attributes below are not
-  # refreshed, so transforming an Attrs leaves them stale (see the doc
-  # comment above).
+  # This rebuilds only `children`; the indexed attributes below stay the
+  # same, so transforming an Attrs leaves them stale (see the doc comment
+  # above).
   n
   // builtins.listToAttrs (
     map (c: {

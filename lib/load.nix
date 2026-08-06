@@ -1,7 +1,7 @@
 src:
 
 let
-  inherit (builtins) attrNames baseNameOf concatMap head match pathExists readDir;
+  inherit (builtins) attrNames concatMap head match pathExists readDir;
 
   go = dir:
     let
