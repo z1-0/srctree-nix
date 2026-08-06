@@ -2,14 +2,6 @@
 
 A Nix library for filesystem-based tree structures with functional algorithms.
 
-## Motivation
-
-I'm a big fan of [Haumea](https://github.com/nix-community/haumea). Most of my projects use it, and I've built a lot of "magic" with its Loaders and Transformers. But when I tried to abstract and reuse this magic, I found myself writing recursive code by hand, constrained by the internal rules of Loaders and Transformers. So this library was born.
-
-srctree starts from the same insight — a directory of Nix files is a tree — and makes the tree itself the product: load it with `lib.load`, transform it with `lib.alg`, and when you're done, view it as a plain attribute set with `lib.toAttrs`. Build finishes.
-
----
-
 ## Quick start
 
 ### Add to your flake
@@ -22,40 +14,43 @@ inputs = {
 };
 ```
 
-### Pipeline example
+### Example
 
-Load a directory, keep only file nodes whose value is greater than 1, multiply the remaining values by 10, and convert back to a regular attribute set:
+Say you keep one Nix file per host in `./hosts`, each exposing `{ enable, system, ... }`. Load the tree, keep only the hosts that opted in, wrap each survivor in `nixosSystem`, and expose them as `nixosConfigurations`:
 
 ```nix
-{ srctree }:
+{ srctree, nixpkgs }:
 
 let
   lib = srctree.lib;
 
-  # 1. Load directory and build tree
-  tree = lib.load ./config-dir;
+  # 1. Load the tree: ./hosts/foo.nix becomes a file Node
+  hosts = lib.load ./hosts;
 
-  # 2. Filter: keep only files whose content is > 1; dirs survive if any child does
-  filteredTree = lib.alg.filterLeaves (node:
-    node.content > 1
-  ) tree;
+  # 2. Filter leaves: drop hosts with enable = false; dirs survive if any child does
+  enabled = lib.alg.filterLeaves (node:
+    node.content.enable or false
+  ) hosts;
 
-  # 3. Map: multiply all file node values by 10
-  mappedTree = lib.alg.map (node:
-    if node.type == "file"
-    then node // { content = node.content * 10; }
-    else node
-  ) filteredTree;
+  # 3. Map leaves: turn each remaining host config into a NixOS system
+  systems = lib.alg.mapLeaves (node:
+    node // {
+      content = nixpkgs.lib.nixosSystem {
+        system = node.content.system;
+        modules = [ node.content ];
+      };
+    }
+  ) enabled;
 
-  # 4. Convert to an attribute-set view
-  finalAttrs = lib.toAttrs mappedTree;
+  # 4. View the tree as an attribute set: systems.<hostname>.<attr>
+  nixosConfigurations = lib.toAttrs systems;
 in
-  finalAttrs
+  nixosConfigurations
 ```
 
 ---
 
-## Data structure: Node
+## Data structure
 
 Every directory and `.nix` file is a Node with one of two shapes:
 
@@ -91,10 +86,10 @@ Only `.nix` files. Others get skipped, same as haumea's default loader.
 
 Load a directory of `.nix` files using `import` directly. Returns a root Node, or `null` if the directory does not exist; throws if the path exists but is not a directory.
 
-Symlinks are followed: a symlink whose name ends in `.nix` is loaded as a file node; any other symlink becomes a dir node whose children `readDir` resolves. A symlink to a plain file, or a dangling one, fails in `readDir` when the dir node's children are forced (e.g. by `leaves`, `flatten`, or `toAttrs`) — it surfaces as an error instead of vanishing silently.
+Symlinks are followed: a symlink whose name ends in `.nix` is loaded as a file node; any other symlink becomes a dir node whose children `readDir` resolves. A symlink to a plain file, or a dangling one, fails in `readDir` when the dir node's children are forced (e.g. by `leaves`, `flatten`, or `toAttrs`). You get the error instead of a node that silently disappears.
 
 > [!WARNING]
-> Symlinks are followed with no cycle detection. A link that points back into its own ancestry (e.g. `ln -s . self`) recurses forever and hangs the evaluation; keep symlinked directories pointing outside the tree or into a sibling subtree.
+> Symlinks are followed with no cycle detection. A link that points back into its own ancestry (e.g. `ln -s . self`) recurses until the evaluator errors on stack depth, rather than terminating; keep symlinked directories pointing outside the tree or into a sibling subtree.
 
 ```nix
 lib.load :: Path -> Node | null
@@ -102,7 +97,7 @@ lib.load :: Path -> Node | null
 
 ### `lib.toAttrs`
 
-Convert a tree into an attribute-set view: every dir node keeps its canonical fields and also serves as a filesystem-based index of its children, so a file at `x/y/z.nix` is reached as `attrs.x.y.z`, and that value is the Node itself.
+`toAttrs` makes the tree read like a filesystem, [haumea](https://github.com/nix-community/haumea)-style: each dir node also indexes its children, so the file at `x/y/z.nix` shows up as `attrs.x.y.z`, holding the Node itself. The tree itself doesn't change: `name`, `type`, `path`, and `children` stay, and every `lib.alg` function keeps working on the result. The one gotcha: the index is a snapshot of the tree at the moment `toAttrs` ran, so if you transform the tree afterwards, `children` updates but the index stays stale. Transform the tree first, then `toAttrs` last.
 
 ```nix
 lib.toAttrs :: Node -> Attrs
@@ -116,22 +111,18 @@ lib.toAttrs (lib.load ./config-dir)
 #   name = "config-dir";
 #   type = "dir";
 #   path = /absolute/path/config-dir;
-#   children = [ ... ];   # canonical, unchanged
-#   foo = { ... };        # child dir, indexed by path segment
-#   bar = <Node>;         # child file node, indexed by path segment
+#   children = [ ... ];           # canonical, unchanged
+#   foo = { ... };                # child dir, indexed by path segment
+#   bar = <Node>;                 # child file node, indexed by path segment
 # }
 ```
 
 > [!WARNING]
-> - Asserts if `node` is null. Check the result of `load`/`filterLeaves` first.
-> - `name`, `type`, `path`, `children`, `content` are reserved: a child with one of those names makes the colliding attribute a lazy error that fires only when touched, reminding you to rename the child.
-> - The result is a view, not a tree: the indexed attributes mirror the children as they were when `toAttrs` ran. Running a tree algorithm on an Attrs rebuilds `children` but leaves them stale. Transform the tree first, then `toAttrs` last; never transform the result.
+> `name`, `type`, `path`, `children`, and `content` are reserved: a child with one of those names makes the colliding attribute a lazy error that fires only when touched, reminding you to rename the child.
 
 ---
 
 ## Tree algorithms (`lib.alg`)
-
-All tree operations live under `lib.alg`.
 
 ### `lib.alg.all` / `lib.alg.any`
 
@@ -156,7 +147,7 @@ lib.alg.any (node: node.type == "file" && node.content < 0) tree
 
 ### `lib.alg.filter`
 
-Prune the tree by predicate. The predicate is tested against every node: a failed file is dropped; a failed dir is pruned entirely, subtree included. Returns `null` if the root does not survive.
+Prune the tree by predicate. The predicate is tested against every node: a failed file is dropped; a failed dir is pruned, subtree included. Returns `null` if the root does not survive.
 
 ```nix
 lib.alg.filter :: (Node -> Bool) -> Node -> (Node | null)
@@ -302,3 +293,10 @@ lib.alg.traverse
   (node: node)
   tree
 ```
+
+---
+
+## Related Projects
+
+- [haumea](https://github.com/nix-community/haumea): a filesystem-based module system for Nix.
+- [metatree-nix](https://github.com/z1-0/metatree-nix): builds on srctree, adding `_meta` metadata extracted from each `.nix` file's AST and stripped before evaluation.
