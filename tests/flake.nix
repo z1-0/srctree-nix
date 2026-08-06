@@ -11,8 +11,7 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         lib = (import ../lib).lib;
-        failures =
-          import ./unit.nix { inherit lib; } ++ import ./integration.nix { inherit lib; };
+        failures = import ./unit.nix { inherit lib; } ++ import ./integration.nix { inherit lib; };
       in
       {
         checks.tests = pkgs.runCommand "srctree-nix-tests" {

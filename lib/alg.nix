@@ -28,12 +28,7 @@ let
   all =
     pred:
     let
-      go =
-        node:
-        if node.type == "file" then
-          pred node
-        else
-          pred node && builtins.all go node.children;
+      go = node: if node.type == "file" then pred node else pred node && builtins.all go node.children;
     in
     go;
 
@@ -66,12 +61,7 @@ let
   any =
     pred:
     let
-      go =
-        node:
-        if node.type == "file" then
-          pred node
-        else
-          pred node || builtins.any go node.children;
+      go = node: if node.type == "file" then pred node else pred node || builtins.any go node.children;
     in
     go;
 
@@ -124,9 +114,7 @@ let
     alg.filter (n: n.type == "file" || n.name != "sub") tree
     ```
   */
-  filter =
-    pred:
-    filterWith (n: if pred n then n else null) (n: _: pred n);
+  filter = pred: filterWith (n: if pred n then n else null) (n: _: pred n);
 
   /**
     Filter a tree by predicate, testing file nodes only.
@@ -155,9 +143,7 @@ let
     alg.filterLeaves (n: builtins.match "test.*" n.name != null) tree
     ```
   */
-  filterLeaves =
-    pred:
-    filterWith (n: if pred n then n else null) (_: children: children != [ ]);
+  filterLeaves = pred: filterWith (n: if pred n then n else null) (_: children: children != [ ]);
 
   /**
     Depth-first search for the first node matching pred, in pre-order.

@@ -32,7 +32,13 @@
 */
 let
   alg = import ./alg.nix;
-  reserved = [ "name" "type" "path" "children" "content" ];
+  reserved = [
+    "name"
+    "type"
+    "path"
+    "children"
+    "content"
+  ];
 in
 
 node:
@@ -48,13 +54,15 @@ alg.traverse (n: n) (
   // builtins.listToAttrs (
     map (c: {
       name = c.name;
-      value = if builtins.elem c.name reserved then
-        throw ''
-          srctree: child '${c.name}' at '${n.path}' clashes with the
-          reserved attribute '${c.name}'; rename the child or access it
-          via the directory's children
-        ''
-        else c;
+      value =
+        if builtins.elem c.name reserved then
+          throw ''
+            srctree: child '${c.name}' at '${n.path}' clashes with the
+            reserved attribute '${c.name}'; rename the child or access it
+            via the directory's children
+          ''
+        else
+          c;
     }) n.children
   )
 ) node
