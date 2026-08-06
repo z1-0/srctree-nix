@@ -1,4 +1,4 @@
-# srctree
+# srctree-nix
 
 A Nix library for filesystem-based tree structures with functional algorithms.
 
@@ -299,4 +299,4 @@ lib.alg.traverse
 ## Related Projects
 
 - [haumea](https://github.com/nix-community/haumea): a filesystem-based module system for Nix.
-- [metatree-nix](https://github.com/z1-0/metatree-nix): builds on srctree, adding `_meta` metadata extracted from each `.nix` file's AST and stripped before evaluation.
+- [metatree](https://github.com/z1-0/metatree-nix): builds on srctree, adding `_meta` metadata extracted from each `.nix` file's AST and stripped before evaluation.
