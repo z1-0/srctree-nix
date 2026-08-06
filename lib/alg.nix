@@ -76,6 +76,23 @@ let
     go;
 
   /**
+    Filter a tree with separate callbacks for file and dir nodes.
+
+    onFile maps a file node to a survivor (or null). onDir receives a dir
+    node whose surviving children are already filtered, and decides whether
+    the dir itself survives.
+  */
+  filterWith =
+    onFile: onDir:
+    traverse onFile (
+      n:
+      let
+        children = builtins.filter (c: c != null) n.children;
+      in
+      if onDir n children then n // { children = children; } else null
+    );
+
+  /**
     Filter a tree by predicate.
 
     The predicate is tested against every node. A file node is kept iff it
@@ -109,13 +126,7 @@ let
   */
   filter =
     pred:
-    traverse (n: if pred n then n else null) (
-      n:
-      let
-        children = builtins.filter (c: c != null) n.children;
-      in
-      if pred n then n // { children = children; } else null
-    );
+    filterWith (n: if pred n then n else null) (n: _: pred n);
 
   /**
     Filter a tree by predicate, testing file nodes only.
@@ -146,13 +157,7 @@ let
   */
   filterLeaves =
     pred:
-    traverse (n: if pred n then n else null) (
-      n:
-      let
-        children = builtins.filter (c: c != null) n.children;
-      in
-      if children == [ ] then null else n // { children = children; }
-    );
+    filterWith (n: if pred n then n else null) (_: children: children != [ ]);
 
   /**
     Depth-first search for the first node matching pred, in pre-order.
