@@ -16,7 +16,7 @@ inputs = {
 
 ### Example
 
-Say you keep one Nix file per host in `./hosts`, each exposing `{ enable, system, ... }`. Load the tree, keep only the hosts that opted in, wrap each survivor in `nixosSystem`, and expose them as `nixosConfigurations`:
+Say you keep one Nix file per host in `./hosts`, each exposing `{ enable, system, ... }`. Load the tree, keep only the hosts that opted in, wrap each remaining host in `nixosSystem`, and expose them as `nixosConfigurations`:
 
 ```nix
 { srctree, nixpkgs }:
@@ -67,7 +67,7 @@ Every directory and `.nix` file is a Node with one of two shapes:
 
 ### File node
 
-Only `.nix` files. Others get skipped, same as haumea's default loader.
+Only `.nix` files are loaded (symlinks to them included). Everything else is skipped.
 
 ```nix
 {
@@ -85,11 +85,6 @@ Only `.nix` files. Others get skipped, same as haumea's default loader.
 ### `lib.load`
 
 Load a directory of `.nix` files using `import` directly. Returns a root Node, or `null` if the directory does not exist; throws if the path exists but is not a directory.
-
-Symlinks are followed: a symlink whose name ends in `.nix` is loaded as a file node; any other symlink becomes a dir node whose children `readDir` resolves. A symlink to a plain file, or a dangling one, fails in `readDir` when the dir node's children are forced (e.g. by `leaves`, `flatten`, or `toAttrs`). You get the error instead of a node that silently disappears.
-
-> [!WARNING]
-> Symlinks are followed with no cycle detection. A link that points back into its own ancestry (e.g. `ln -s . self`) recurses until the evaluator errors on stack depth, rather than terminating; keep symlinked directories pointing outside the tree or into a sibling subtree.
 
 ```nix
 lib.load :: Path -> Node | null
@@ -147,7 +142,7 @@ lib.alg.any (node: node.type == "file" && node.content < 0) tree
 
 ### `lib.alg.filter`
 
-Prune the tree by predicate. The predicate is tested against every node: a failed file is dropped; a failed dir is pruned, subtree included. Returns `null` if the root does not survive.
+Prune the tree by predicate. The predicate is tested against every node: a failed file is dropped; a failed dir is pruned with its whole subtree. Returns `null` if the root does not survive.
 
 ```nix
 lib.alg.filter :: (Node -> Bool) -> Node -> (Node | null)

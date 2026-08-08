@@ -24,7 +24,7 @@ let
       childType = dirContents.${childName};
       nixMatch = match "(.+)\\.nix" childName;
       isNix = (childType == "regular" || childType == "symlink") && nixMatch != null;
-      isDir = childType == "directory" || childType == "symlink";
+      isDir = childType == "directory";
     in
     if isNix then
       [
