@@ -51,6 +51,19 @@ in
   (head (alg.find (n: n.name == "nested") tree).children).content
 ))
 ++ (expectFailure "load: a file as root throws (not a directory)" (lib.load ./fixture/a.nix))
+++ (check "load: dir/file name clashes do not fail load" "dir" (lib.load ./conflict-fixture).type)
+++ (check "load: both clashing nodes stay in children" 2 (
+  length (lib.load ./conflict-fixture).children
+))
+++ (expectFailure "toAttrs: a dir/file name clash is a lazy error" (
+  (lib.toAttrs (lib.load ./conflict-fixture)).abc
+))
+++ (check "load: nested clashes do not fail load either" "dir"
+  (lib.load ./nested-conflict-fixture).type
+)
+++ (expectFailure "toAttrs: a nested clash is a lazy error" (
+  (lib.toAttrs (lib.load ./nested-conflict-fixture)).inner.abc
+))
 ++ (check "load: missing path yields null" true (lib.load ./does-not-exist == null))
 ++ (check "pipeline: filterLeaves > map > toAttrs on b" 20 pipeline.b.content)
 ++ (check "pipeline: nested c is 30" 30 pipeline.nested.c.content)

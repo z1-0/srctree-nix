@@ -50,8 +50,8 @@ in
 
 if !pathExists src then
   null
-else if !pathExists "${src}/." then
-  throw "srctree: load: '${src}' is not a directory"
+else if !pathExists (toString src + "/.") then
+  throw "srctree failed to load '${toString src}': not a directory"
 else
   {
     name = baseNameOf src;

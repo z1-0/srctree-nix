@@ -1,16 +1,20 @@
 /**
-  Makes the tree read like a filesystem, haumea-style: each dir node
-  also indexes its children, so the file at `x/y/z.nix` shows up as
-  `attrs.x.y.z`, holding the Node itself. The tree itself doesn't
-  change: `name`, `type`, `path`, and `children` stay, and every tree
-  algorithm keeps working on the result. The one gotcha: the index is a
-  snapshot of the tree at the moment `toAttrs` ran, so if you still
-  transform the tree afterwards, `children` updates but the index stays
-  stale. Transform the tree first, then `toAttrs` last.
+  Makes the tree read like a filesystem, haumea-style: each dir node also
+  indexes its children, so the file at `x/y/z.nix` shows up as
+  `attrs.x.y.z` and holds the Node itself. The tree does not change:
+  `name`, `type`, `path`, and `children` stay, and the tree algorithms
+  keep working on the result.
 
-  The names `name`, `type`, `path`, `children`, and `content` are reserved:
-  a child with one of those names makes the colliding attribute a lazy
-  error that fires only when touched, so rename the child.
+  The index is a snapshot taken when `toAttrs` runs. Changing the tree
+  afterwards updates `children` but leaves the indexed attributes stale,
+  so transform the tree first and call `toAttrs` last.
+
+  `name`, `type`, `path`, `children`, and `content` are reserved. A child
+  with one of those names turns that attribute into a lazy error, which
+  fires only when the attribute is read; rename the child or read the node
+  from the `children` list. Sibling nodes with the same `name` make that
+  attribute a lazy error too, since the index is keyed by name. `children`
+  still holds both.
 
   Asserts that `node` is not null.
 
@@ -39,6 +43,7 @@ let
     "children"
     "content"
   ];
+  entry = c: "${if c.type == "dir" then "directory" else "file"} '${toString c.path}'";
 in
 
 node:
@@ -47,22 +52,23 @@ assert node != null;
 
 alg.traverse (n: n) (
   n:
-  # This rebuilds only `children`; the indexed attributes below stay the
-  # same, so transforming an Attrs leaves them stale (see the doc comment
-  # above).
+  # `n` already carries the transformed children; the index is built once
+  # below, so a later transform updates `children` but not the index.
   n
-  // builtins.listToAttrs (
-    map (c: {
-      name = c.name;
-      value =
-        if builtins.elem c.name reserved then
-          throw ''
-            srctree: child '${c.name}' at '${n.path}' clashes with the
-            reserved attribute '${c.name}'; rename the child or access it
-            via the directory's children
-          ''
-        else
-          c;
-    }) n.children
-  )
+  // builtins.mapAttrs (
+    name: nodes:
+    if builtins.elem name reserved then
+      throw ''
+        srctree failed to index '${toString n.path}': child '${name}' uses a reserved
+        attribute name; rename the child or read the node from the `children` list
+      ''
+    else if builtins.length nodes > 1 then
+      throw ''
+        srctree failed to index '${toString n.path}': more than one child is named '${name}'
+        - ${entry (builtins.head nodes)}
+        - ${entry (builtins.elemAt nodes 1)}
+      ''
+    else
+      builtins.head nodes
+  ) (builtins.groupBy (c: c.name) n.children)
 ) node

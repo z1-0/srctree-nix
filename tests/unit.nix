@@ -125,3 +125,48 @@ in
 ++ (expectFailure "toAttrs: reserved child name is a lazy error" (
   (lib.toAttrs (mkDir "r" [ (mkFile "name" 1) ])).name
 ))
+++ (expectFailure "toAttrs: duplicate sibling names are a lazy error" (
+  (lib.toAttrs (
+    mkDir "dup" [
+      (mkFile "a" 1)
+      (mkFile "a" 2)
+    ]
+  )).a
+))
+++ (check "toAttrs: other keys resolve when a sibling is duplicated" 3 (
+  (lib.toAttrs (
+    mkDir "dup" [
+      (mkFile "a" 1)
+      (mkFile "a" 2)
+      (mkFile "b" 3)
+    ]
+  )).b.content
+))
+++ (check "toAttrs: duplicate keys still show up once in attrNames"
+  [
+    "a"
+    "children"
+    "name"
+    "path"
+    "type"
+  ]
+  (
+    attrNames (
+      lib.toAttrs (
+        mkDir "dup" [
+          (mkFile "a" 1)
+          (mkFile "a" 2)
+        ]
+      )
+    )
+  )
+)
+++ (check "toAttrs: duplicates stay visible in children" 2 (
+  length
+    (lib.toAttrs (
+      mkDir "dup" [
+        (mkFile "a" 1)
+        (mkFile "a" 2)
+      ]
+    )).children
+))
