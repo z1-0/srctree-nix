@@ -36,14 +36,7 @@
 */
 let
   alg = import ./alg.nix;
-  reserved = [
-    "name"
-    "type"
-    "path"
-    "children"
-    "content"
-  ];
-  entry = c: "${if c.type == "dir" then "directory" else "file"} '${toString c.path}'";
+  util = import ./util.nix;
 in
 
 node:
@@ -54,21 +47,5 @@ alg.traverse (n: n) (
   n:
   # `n` already carries the transformed children; the index is built once
   # below, so a later transform updates `children` but not the index.
-  n
-  // builtins.mapAttrs (
-    name: nodes:
-    if builtins.elem name reserved then
-      throw ''
-        srctree failed to index '${toString n.path}': child '${name}' uses a reserved
-        attribute name; rename the child or read the node from the `children` list
-      ''
-    else if builtins.length nodes > 1 then
-      throw ''
-        srctree failed to index '${toString n.path}': more than one child is named '${name}'
-        - ${entry (builtins.head nodes)}
-        - ${entry (builtins.elemAt nodes 1)}
-      ''
-    else
-      builtins.head nodes
-  ) (builtins.groupBy (c: c.name) n.children)
+  n // util.indexChildren util.reserved (toString n.path) n.children
 ) node

@@ -51,18 +51,35 @@ in
   (head (alg.find (n: n.name == "nested") tree).children).content
 ))
 ++ (expectFailure "load: a file as root throws (not a directory)" (lib.load ./fixture/a.nix))
-++ (check "load: dir/file name clashes do not fail load" "dir" (lib.load ./conflict-fixture).type)
-++ (check "load: both clashing nodes stay in children" 2 (
-  length (lib.load ./conflict-fixture).children
-))
-++ (expectFailure "toAttrs: a dir/file name clash is a lazy error" (
-  (lib.toAttrs (lib.load ./conflict-fixture)).abc
-))
-++ (check "load: nested clashes do not fail load either" "dir"
+++ (check "load: reading the root does not check the whole tree" "dir"
   (lib.load ./nested-conflict-fixture).type
 )
-++ (expectFailure "toAttrs: a nested clash is a lazy error" (
-  (lib.toAttrs (lib.load ./nested-conflict-fixture)).inner.abc
+++ (expectFailure "load: a dir/file name clash is rejected" (
+  length (lib.load ./conflict-fixture).children
+))
+++ (expectFailure "load: a nested clash is rejected" (
+  length (head (lib.load ./nested-conflict-fixture).children).children
+))
+++ (expectFailure "toAttrs: a duplicate-name clash is still a lazy error" (
+  (lib.toAttrs {
+    name = "dup";
+    type = "dir";
+    path = "/virtual/dup";
+    children = [
+      {
+        name = "abc";
+        type = "file";
+        path = "/virtual/dup/abc.nix";
+        content = 1;
+      }
+      {
+        name = "abc";
+        type = "dir";
+        path = "/virtual/dup/abc";
+        children = [ ];
+      }
+    ];
+  }).abc.name
 ))
 ++ (check "load: missing path yields null" true (lib.load ./does-not-exist == null))
 ++ (check "pipeline: filterLeaves > map > toAttrs on b" 20 pipeline.b.content)

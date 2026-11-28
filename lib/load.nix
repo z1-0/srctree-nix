@@ -10,12 +10,16 @@ let
     readDir
     ;
 
+  inherit (import ./util.nix) checkChildren;
+
   go =
     dir:
     let
       dirContents = readDir dir;
     in
-    concatMap (mkNode dir dirContents) (attrNames dirContents);
+    # Checking here keeps `load` lazy: this level is validated when its
+    # `children` is evaluated, not when the root is.
+    checkChildren (toString dir) (concatMap (mkNode dir dirContents) (attrNames dirContents));
 
   mkNode =
     dir: dirContents: childName:
@@ -46,16 +50,18 @@ let
       ]
     else
       [ ];
-in
 
-if !pathExists src then
-  null
-else if !pathExists (toString src + "/.") then
-  throw "srctree failed to load '${toString src}': not a directory"
-else
-  {
-    name = baseNameOf src;
-    path = src;
-    type = "dir";
-    children = go src;
-  }
+  tree =
+    if !pathExists src then
+      null
+    else if !pathExists (toString src + "/.") then
+      throw "srctree failed to load '${toString src}': not a directory"
+    else
+      {
+        name = baseNameOf src;
+        path = src;
+        type = "dir";
+        children = go src;
+      };
+in
+tree
