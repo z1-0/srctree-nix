@@ -52,7 +52,7 @@ in
 
 ## Data structure
 
-Every directory and `.nix` file is a Node with one of two shapes:
+Hidden entries (names starting with `.`) are skipped, subtree included. Every remaining directory and `.nix` file is a Node with one of two shapes:
 
 ### Directory node
 

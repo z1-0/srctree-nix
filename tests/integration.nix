@@ -38,8 +38,11 @@ let
 in
 (check "load: root node is a dir" "dir" tree.type)
 ++ (check "load: root name comes from the directory" "fixture" tree.name)
-++ (check "load: 4 entries (symlinks are skipped)" 4 (length tree.children))
+++ (check "load: 4 entries (symlinks and hidden entries are skipped)" 4 (length tree.children))
 ++ (check "load: entry names" [ "a" "b" "link" "nested" ] (names tree.children))
+++ (check "load: hidden file is skipped" null (alg.find (n: n.name == ".hidden") tree))
+++ (check "load: hidden dir is skipped" null (alg.find (n: n.name == ".hidden-dir") tree))
+++ (check "load: hidden dir subtree is skipped" null (alg.find (n: n.name == "x") tree))
 ++ (check "load: regular .nix file is a file node" 1 ((alg.find (n: n.name == "a") tree).content))
 ++ (check "load: .nix symlink follows its target" 1 (
   (alg.find (n: n.type == "file" && n.name == "link") tree).content
