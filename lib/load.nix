@@ -4,6 +4,7 @@ let
   inherit (builtins)
     attrNames
     concatMap
+    filter
     head
     match
     pathExists
@@ -19,7 +20,11 @@ let
     in
     # Checking here keeps `load` lazy: this level is validated when its
     # `children` is evaluated, not when the root is.
-    checkChildren (toString dir) (concatMap (mkNode dir dirContents) (attrNames dirContents));
+    checkChildren (toString dir) (
+      concatMap (mkNode dir dirContents) (
+        filter (name: match "\\..*" name == null) (attrNames dirContents)
+      )
+    );
 
   mkNode =
     dir: dirContents: childName:
